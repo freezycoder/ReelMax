@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Recommendation } from "@/lib/moods";
+import { FIXTURE_WATCHLIST } from "@/lib/ui-fixtures";
+import { isUiPreview } from "@/lib/ui-preview";
 
 export type WatchlistRow = {
   id: string;
@@ -20,6 +22,7 @@ export type WatchlistRow = {
 };
 
 export async function fetchWatchlist(): Promise<WatchlistRow[]> {
+  if (isUiPreview()) return FIXTURE_WATCHLIST;
   const { data, error } = await supabase
     .from("watchlist")
     .select("*")
@@ -68,6 +71,7 @@ export type Preferences = {
 };
 
 export async function fetchPreferences(): Promise<Preferences | null> {
+  if (isUiPreview()) return null;
   const { data, error } = await supabase
     .from("preferences")
     .select("mood, genres, max_runtime, intensity")

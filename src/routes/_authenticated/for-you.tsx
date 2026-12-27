@@ -2,16 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Clock, History, Loader2, Sparkles } from "lucide-react";
+import { Clock } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { MovieCard } from "@/components/MovieCard";
 import { AntiFilterPicker, useAntiFilters } from "@/components/AntiFilters";
 import { TasteTailor } from "@/components/TasteTailor";
 import { ratingLabel } from "@/components/StarRating";
+import { EmptyState, ErrorState, PosterSkeletons } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { addToWatchlist, fetchWatchlist, removeFromWatchlist } from "@/lib/watchlist";
@@ -51,6 +51,7 @@ function ForYou() {
   const queryClient = useQueryClient();
   const [time, setTime] = useState<number>(400);
   const [kind, setKind] = useState<MediaKind>("movie");
+  const [fineTuneOpen, setFineTuneOpen] = useState(false);
   const { tags: antiTags, toggle: toggleAnti } = useAntiFilters();
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
@@ -138,93 +139,57 @@ function ForYou() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-12 md:pt-16">
-        <header className="rise-in text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            <History className="h-3.5 w-3.5 text-primary" />
-            History mode
-          </div>
-          <h1 className="mt-6 text-balance text-5xl leading-[0.95] md:text-7xl">
-            <span className="text-gold">From your history</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-pretty text-base text-muted-foreground md:text-lg">
-            No mood, no genre picking. Just your watched films and how long you've got — Reelmax
-            reads the taste in your Letterboxd import and your stars, and skips everything you've
-            already seen.
+      <main className="page-shell">
+        <header className="max-w-2xl">
+          <p className="text-sm font-medium text-primary">History mode</p>
+          <h1 className="mt-2 text-4xl leading-none md:text-5xl">From your history</h1>
+          <p className="mt-4 text-base text-muted-foreground">
+            No mood picking. Reelmax reads your Letterboxd import and your stars, then fits the time
+            you have.
           </p>
         </header>
 
-        <section className="mt-10 grid gap-4 md:grid-cols-3">
-          <div className="bento-tile grain rise-in p-6 md:col-span-2 md:p-8">
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 text-primary" />
-              <h2 className="text-2xl md:text-3xl">How long have you got?</h2>
-            </div>
-            <div className="mt-5 flex max-w-sm gap-2" role="group" aria-label="Films or series">
-              {MEDIA_KINDS.map((k) => (
-                <button
-                  key={k.value}
-                  onClick={() => setKind(k.value)}
-                  aria-pressed={kind === k.value}
-                  className={cn(
-                    "flex-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition-all",
-                    kind === k.value
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "hover:border-primary/60",
-                  )}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-3">
-              {TIME_OPTIONS.map((t) => (
-                <button
-                  key={t.value}
-                  onClick={() => setTime(t.value)}
-                  aria-pressed={time === t.value}
-                  className={cn(
-                    "sheen rounded-xl border border-border bg-secondary/30 px-4 py-3 text-sm transition-all duration-300",
-                    "hover:-translate-y-1 hover:border-primary/60 hover:bg-secondary/60",
-                    time === t.value && "border-primary bg-secondary shadow-[var(--shadow-glow)]",
-                  )}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+        <section className="mt-10">
+          <div className="flex items-center gap-3">
+            <Clock className="h-5 w-5 text-primary" />
+            <h2 className="font-sans text-lg font-semibold tracking-normal">
+              How long have you got?
+            </h2>
           </div>
-
-          <div className="bento-tile grain rise-in p-6 md:p-8">
-            <h2 className="text-2xl">Your taste profile</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {rows.length} film{rows.length === 1 ? "" : "s"} in your history
-              {imported > 0 ? ` · ${imported} imported` : ""} · {taste.rated} rated
-            </p>
-            {topGenres.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {topGenres.map((g) => (
-                  <span
-                    key={g}
-                    className="rounded-full border border-primary/50 px-2.5 py-0.5 text-xs text-primary"
-                  >
-                    {g}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Not enough stars yet to read your genres.
-              </p>
-            )}
-            <Button asChild variant="outline" size="sm" className="mt-5">
-              <Link to="/import">Import Letterboxd data</Link>
-            </Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {TIME_OPTIONS.map((t) => (
+              <button
+                key={t.value}
+                onClick={() => setTime(t.value)}
+                aria-pressed={time === t.value}
+                className={cn("chip", time === t.value && "chip-active")}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         </section>
 
+        <section className="mt-10">
+          <h2 className="font-sans text-lg font-semibold tracking-normal">Your taste profile</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {rows.length} film{rows.length === 1 ? "" : "s"} in your history
+            {imported > 0 ? ` · ${imported} imported` : ""} · {taste.rated} rated
+          </p>
+          {topGenres.length > 0 ? (
+            <p className="mt-3 text-sm text-foreground">{topGenres.join(" · ")}</p>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Not enough stars yet to read your genres.
+            </p>
+          )}
+          <Button asChild variant="outline" className="mt-4">
+            <Link to="/import">Import Letterboxd data</Link>
+          </Button>
+        </section>
+
         {user && (
-          <div className="bento-tile rise-in mt-4 p-6 md:p-8">
+          <div className="mt-10">
             <TasteTailor
               userId={user.id}
               seen={taste.seen}
@@ -237,25 +202,42 @@ function ForYou() {
           </div>
         )}
 
-        <div className="bento-tile rise-in mt-4 p-6 md:p-8">
-          <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
+        <div className="mt-8">
+          <button
+            type="button"
+            className="min-h-11 text-sm font-medium"
+            aria-expanded={fineTuneOpen}
+            onClick={() => setFineTuneOpen((open) => !open)}
+          >
+            Fine-tune type and filters
+          </button>
+          {fineTuneOpen && (
+            <div className="mt-4 space-y-6">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Films or series">
+                {MEDIA_KINDS.map((k) => (
+                  <button
+                    key={k.value}
+                    onClick={() => setKind(k.value)}
+                    aria-pressed={kind === k.value}
+                    className={cn("chip", kind === k.value && "chip-active")}
+                  >
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+              <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
+            </div>
+          )}
         </div>
 
-        <div className="mt-8 flex flex-col items-center gap-3">
+        <div className="mt-8 flex flex-col items-start gap-3" data-testid="primary-cta-bar">
           <Button
             size="lg"
             onClick={() => mutation.mutate()}
             disabled={mutation.isPending || !enoughHistory}
+            data-testid="primary-cta"
           >
-            {mutation.isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Reading your history…
-              </>
-            ) : (
-              <>
-                <Sparkles className="mr-2 h-4 w-4" /> Recommend from my history
-              </>
-            )}
+            {mutation.isPending ? "Reading your history…" : "Recommend from my history"}
           </Button>
           {!enoughHistory && (
             <p className="text-sm text-muted-foreground">
@@ -268,23 +250,29 @@ function ForYou() {
           )}
         </div>
 
-        <div ref={resultsRef} className="scroll-mt-24">
-          {mutation.isPending && (
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-[520px] rounded-2xl" />
-              ))}
-            </div>
+        <div ref={resultsRef} className="mt-12 scroll-mt-24">
+          {mutation.isPending && <PosterSkeletons />}
+
+          {mutation.isError && (
+            <ErrorState
+              title="Couldn't load films"
+              body="Something went wrong reading your history."
+              action={
+                <Button variant="outline" onClick={() => mutation.mutate()}>
+                  Try again
+                </Button>
+              }
+            />
           )}
 
           {mutation.data?.error && (
-            <p className="mt-12 text-center text-sm text-destructive">{mutation.data.error}</p>
+            <ErrorState title="Movie data unavailable" body={mutation.data.error} />
           )}
 
           {!mutation.isPending && results.length > 0 && (
-            <section className="mt-14">
-              <h2 className="text-3xl md:text-4xl">Because of what you've watched</h2>
-              <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <section className="mt-4">
+              <h2 className="text-3xl">Because of what you've watched</h2>
+              <div className="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
                 {results.map((movie, i) => (
                   <MovieCard
                     key={movie.id}
@@ -305,9 +293,11 @@ function ForYou() {
             mutation.isSuccess &&
             results.length === 0 &&
             !mutation.data?.error && (
-              <p className="mt-12 text-center text-sm text-muted-foreground">
-                Nothing new fit that window — try a longer time slot.
-              </p>
+              <EmptyState
+                icon={Clock}
+                title="Nothing new fit that window"
+                body="Try a longer time slot."
+              />
             )}
         </div>
       </main>

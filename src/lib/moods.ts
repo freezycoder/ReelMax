@@ -1,7 +1,10 @@
+export type MoodIcon =
+  "coffee" | "zap" | "cloud-rain" | "telescope" | "laugh" | "ghost" | "sunrise" | "heart";
+
 export type Mood = {
   id: string;
   label: string;
-  emoji: string;
+  icon: MoodIcon;
   blurb: string;
   /** TMDB genre ids that fit the mood */
   genres: number[];
@@ -17,7 +20,7 @@ export const MOODS: Mood[] = [
   {
     id: "cozy",
     label: "Cozy",
-    emoji: "🫖",
+    icon: "coffee",
     blurb: "Warm, gentle, low stakes",
     genres: [10751, 35, 10749],
     weights: { 10751: 1, 35: 0.9, 10749: 0.7, 16: 0.6, 14: 0.4, 18: 0.25 },
@@ -26,7 +29,7 @@ export const MOODS: Mood[] = [
   {
     id: "thrilled",
     label: "Thrilled",
-    emoji: "⚡",
+    icon: "zap",
     blurb: "Pulse-racing tension",
     genres: [53, 28, 80],
     weights: { 53: 1, 28: 0.9, 80: 0.8, 878: 0.5, 12: 0.4, 9648: 0.4 },
@@ -35,7 +38,7 @@ export const MOODS: Mood[] = [
   {
     id: "heartbroken",
     label: "Heartbroken",
-    emoji: "🌧️",
+    icon: "cloud-rain",
     blurb: "Let it all out",
     genres: [18, 10749],
     weights: { 18: 1, 10749: 0.8, 10402: 0.4, 36: 0.3 },
@@ -44,7 +47,7 @@ export const MOODS: Mood[] = [
   {
     id: "curious",
     label: "Curious",
-    emoji: "🔭",
+    icon: "telescope",
     blurb: "Ideas and discovery",
     genres: [99, 878, 36],
     weights: { 99: 1, 878: 0.85, 36: 0.7, 9648: 0.5, 18: 0.3 },
@@ -53,7 +56,7 @@ export const MOODS: Mood[] = [
   {
     id: "silly",
     label: "Silly",
-    emoji: "🤡",
+    icon: "laugh",
     blurb: "Turn the brain off",
     genres: [35, 16],
     weights: { 35: 1, 16: 0.8, 10751: 0.6, 12: 0.3 },
@@ -62,7 +65,7 @@ export const MOODS: Mood[] = [
   {
     id: "spooked",
     label: "Spooked",
-    emoji: "🕯️",
+    icon: "ghost",
     blurb: "Lights off, please",
     genres: [27, 9648],
     weights: { 27: 1, 9648: 0.85, 53: 0.6, 878: 0.35 },
@@ -71,7 +74,7 @@ export const MOODS: Mood[] = [
   {
     id: "inspired",
     label: "Inspired",
-    emoji: "🌄",
+    icon: "sunrise",
     blurb: "Big, uplifting stories",
     genres: [12, 36, 10402],
     weights: { 12: 1, 36: 0.8, 10402: 0.7, 18: 0.5, 99: 0.4 },
@@ -80,7 +83,7 @@ export const MOODS: Mood[] = [
   {
     id: "romantic",
     label: "Romantic",
-    emoji: "💌",
+    icon: "heart",
     blurb: "Butterflies guaranteed",
     genres: [10749, 35],
     weights: { 10749: 1, 35: 0.7, 18: 0.5, 10402: 0.3 },

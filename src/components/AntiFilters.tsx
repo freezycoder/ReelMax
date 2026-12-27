@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Ban } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { ANTI_FILTERS } from "@/lib/moods";
@@ -44,14 +43,9 @@ export function AntiFilterPicker({
 }) {
   return (
     <div className={className}>
-      <div className="flex items-baseline gap-3">
-        <Ban className="h-4 w-4 shrink-0 translate-y-0.5 text-primary" />
-        <h2 className="text-2xl md:text-3xl">Never recommend me…</h2>
-        <span className="hidden text-xs text-muted-foreground sm:inline">
-          Optional — these are always filtered out
-        </span>
-      </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <h2 className="font-sans text-base font-semibold tracking-normal">Never recommend me…</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Optional. These stay filtered out.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
         {ANTI_FILTERS.map((f) => {
           const on = tags.includes(f.id);
           return (
@@ -61,10 +55,8 @@ export function AntiFilterPicker({
               aria-pressed={on}
               title={f.hint}
               className={cn(
-                "rounded-full border border-border px-4 py-1.5 text-sm text-muted-foreground transition-all duration-200",
-                "hover:-translate-y-0.5 hover:border-destructive/60 hover:text-foreground active:scale-95",
-                on &&
-                  "border-destructive bg-destructive/15 font-semibold text-destructive line-through",
+                "chip",
+                on && "border-destructive bg-destructive/15 font-semibold text-destructive",
               )}
             >
               {f.label}
@@ -73,7 +65,7 @@ export function AntiFilterPicker({
         })}
       </div>
       {tags.length > 0 && (
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-3 text-sm text-muted-foreground">
           Saved on this device · {tags.length} filter{tags.length > 1 ? "s" : ""} active
         </p>
       )}

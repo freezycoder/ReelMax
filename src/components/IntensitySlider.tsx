@@ -111,7 +111,7 @@ export function IntensitySlider({
         }
       }}
       className={cn(
-        "relative flex h-7 w-full cursor-pointer touch-none select-none items-center",
+        "relative flex h-11 w-full cursor-pointer touch-none select-none items-center",
         className,
         disabled && "cursor-not-allowed opacity-40",
       )}
@@ -146,7 +146,7 @@ export function IntensitySlider({
 
       {/* thumb */}
       <div
-        className="pointer-events-none absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary/50 bg-background shadow-[var(--shadow-glow)] transition-transform"
+        className="pointer-events-none absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-primary bg-background transition-transform"
         style={{ left: `${thumbPct}%` }}
       >
         <span className="h-2 w-2 rounded-full bg-primary" />

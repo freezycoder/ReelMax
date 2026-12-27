@@ -2,13 +2,12 @@ import { useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clapperboard, FileUp, Loader2, Trash2, Upload } from "lucide-react";
+import { FileUp, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { SiteHeader } from "@/components/SiteHeader";
+import { EmptyState, ErrorState } from "@/components/EmptyState";
 import { useAuth } from "@/hooks/useAuth";
 import { matchLetterboxdFilms } from "@/lib/letterboxd.functions";
 import {
@@ -22,6 +21,7 @@ import {
 } from "@/lib/letterboxd";
 import { buildTaste, fetchRatings } from "@/lib/ratings";
 import { GENRES } from "@/lib/moods";
+import { isUiPreview } from "@/lib/ui-preview";
 
 export const Route = createFileRoute("/_authenticated/import")({
   head: () => ({
@@ -57,6 +57,7 @@ function ImportPage() {
   const [progress, setProgress] = useState(0);
   const [unmatched, setUnmatched] = useState<{ title: string; year: string | null }[]>([]);
   const [columns, setColumns] = useState<ColumnMap | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
 
   const ratingsQuery = useQuery({ queryKey: ["ratings"], queryFn: fetchRatings, enabled: !!user });
   const rows = ratingsQuery.data ?? [];
@@ -79,12 +80,16 @@ function ImportPage() {
     const text = await file.text();
     const { entries: parsed, columns: map } = parseLetterboxdCsvDetailed(text);
     if (!parsed.length) {
+      setParseError(
+        "No film-title column found. Any Letterboxd-style CSV with a name, title or film column works.",
+      );
       toast.error("Couldn't read that file", {
         description:
           "No film-title column found. Any Letterboxd-style CSV with a name/title/film column works.",
       });
       return;
     }
+    setParseError(null);
     setFileName(file.name);
     setEntries(parsed);
     setColumns(map);
@@ -96,6 +101,10 @@ function ImportPage() {
   const runImport = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sign in first");
+      if (isUiPreview()) {
+        setProgress(100);
+        return entries.length;
+      }
       const missed: { title: string; year: string | null }[] = [];
       let saved = 0;
       for (let i = 0; i < entries.length; i += BATCH) {
@@ -129,7 +138,10 @@ function ImportPage() {
   });
 
   const wipe = useMutation({
-    mutationFn: clearImported,
+    mutationFn: async () => {
+      if (isUiPreview()) return;
+      await clearImported();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ratings"] });
       toast.success("Imported history removed");
@@ -141,9 +153,9 @@ function ImportPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-4xl px-5 py-10">
-        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Your history</p>
-        <h1 className="mt-2 text-4xl text-gold">Import from Letterboxd</h1>
+      <main className="page-shell max-w-4xl">
+        <p className="text-sm font-medium text-primary">Your history</p>
+        <h1 className="mt-2 text-4xl">Import from Letterboxd</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
           Export your data from Letterboxd (Settings → Data → Export your data), then drop
           <span className="text-foreground"> watched.csv</span> or
@@ -151,7 +163,7 @@ function ImportPage() {
           you rate highly and stops recommending films you've already seen.
         </p>
 
-        <section className="mt-8 rounded-2xl border border-border/60 bg-card/60 p-6">
+        <section className="mt-8">
           <input
             ref={inputRef}
             type="file"
@@ -170,125 +182,142 @@ function ImportPage() {
               const f = e.dataTransfer.files?.[0];
               if (f) void onFile(f);
             }}
-            className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/70 px-6 py-12 text-center"
+            className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-border px-6 py-10"
           >
-            <FileUp className="h-8 w-8 text-primary" />
+            <FileUp className="h-6 w-6 text-primary" />
             <p className="text-sm text-muted-foreground">
               Drag your CSV here, or pick a file from your computer
             </p>
-            <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
-              <Upload className="mr-1.5 h-4 w-4" /> Choose CSV
+            <Button variant="outline" onClick={() => inputRef.current?.click()}>
+              <Upload className="h-4 w-4" /> Choose CSV
             </Button>
             {fileName && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {fileName} — {entries.length} films, {withRatings} with a rating
               </p>
             )}
             {columns && (
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {(
-                  [
-                    ["Title", columns.title],
-                    ["Year", columns.year],
-                    ["Rating", columns.rating],
-                    ["Watched date", columns.date],
-                  ] as const
-                ).map(([label, idx]) => (
-                  <Badge key={label} variant={idx >= 0 ? "secondary" : "outline"}>
-                    {label}: {idx >= 0 ? columns.headers[idx] || `column ${idx + 1}` : "not found"}
-                  </Badge>
-                ))}
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Title: {columns.title >= 0 ? "found" : "missing"} · Year:{" "}
+                {columns.year >= 0 ? "found" : "missing"} · Rating:{" "}
+                {columns.rating >= 0 ? "found" : "missing"}
+              </p>
             )}
           </div>
 
+          {parseError && (
+            <div className="mt-6">
+              <ErrorState title="Couldn't read that file" body={parseError} />
+            </div>
+          )}
+
+          {ratingsQuery.isError && (
+            <div className="mt-6">
+              <ErrorState
+                title="Couldn't load your history"
+                body="Sign in again or retry in a moment."
+              />
+            </div>
+          )}
+
           {entries.length > 0 && (
             <div className="mt-6 space-y-4">
-              <div className="flex flex-wrap gap-1.5">
+              <ul className="space-y-1 text-sm text-muted-foreground">
                 {entries.slice(0, 12).map((e) => (
-                  <Badge key={`${e.title}-${e.year}`} variant="secondary">
+                  <li key={`${e.title}-${e.year}`}>
                     {e.title}
                     {e.year ? ` (${e.year})` : ""}
-                    {e.rating ? ` ★${e.rating}` : ""}
-                  </Badge>
+                    {e.rating ? ` · ${e.rating}` : ""}
+                  </li>
                 ))}
-                {entries.length > 12 && (
-                  <Badge variant="outline">+{entries.length - 12} more</Badge>
-                )}
-              </div>
-              {runImport.isPending && <Progress value={progress} />}
+                {entries.length > 12 && <li>+{entries.length - 12} more</li>}
+              </ul>
+              {runImport.isPending && (
+                <div>
+                  <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                    <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">Matching titles… {progress}%</p>
+                </div>
+              )}
+              {runImport.isError && (
+                <ErrorState
+                  title="Import failed"
+                  body={runImport.error.message}
+                  action={
+                    <Button variant="outline" onClick={() => runImport.mutate()}>
+                      Try again
+                    </Button>
+                  }
+                />
+              )}
               <Button onClick={() => runImport.mutate()} disabled={runImport.isPending}>
-                {runImport.isPending ? (
-                  <>
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Matching {progress}%
-                  </>
-                ) : (
-                  <>Import {entries.length} films</>
-                )}
+                {runImport.isPending ? `Matching ${progress}%` : `Import ${entries.length} films`}
               </Button>
             </div>
           )}
         </section>
 
-        <section className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border/60 bg-card/60 p-6">
-            <h2 className="text-2xl text-gold">Your taste profile</h2>
+        <section className="mt-12 grid gap-10 sm:grid-cols-2">
+          <div>
+            <h2 className="font-sans text-lg font-semibold tracking-normal">Your taste profile</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {imported.length} films from Letterboxd · {taste.rated} rated · {taste.seen.length}{" "}
               excluded from recommendations
             </p>
-            <div className="mt-4 flex flex-wrap gap-1.5">
+            <div className="mt-4 flex flex-wrap gap-2">
               {topGenres.length ? (
                 topGenres.map((g) => (
-                  <Badge key={g.name}>
+                  <span key={g.name} className="text-sm text-foreground">
                     {g.name} +{Math.round(g.v * 100)}%
-                  </Badge>
+                  </span>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  Import a ratings export to build a genre profile.
-                </p>
+                <EmptyState
+                  icon={FileUp}
+                  title="No genre profile yet"
+                  body="Import a ratings export to build a genre profile."
+                />
               )}
             </div>
             {imported.length > 0 && (
               <Button
                 className="mt-5"
                 variant="outline"
-                size="sm"
                 onClick={() => wipe.mutate()}
                 disabled={wipe.isPending}
               >
-                <Trash2 className="mr-1.5 h-4 w-4" /> Remove imported history
+                <Trash2 className="h-4 w-4" /> Remove imported history
               </Button>
             )}
           </div>
 
-          <div className="rounded-2xl border border-border/60 bg-card/60 p-6">
-            <h2 className="text-2xl text-gold">What happens next</h2>
+          <div>
+            <h2 className="font-sans text-lg font-semibold tracking-normal">What happens next</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li>· Every imported film is marked as watched and never recommended again.</li>
-              <li>· Star ratings feed the same taste engine as ratings made in the app.</li>
-              <li>· Mood, genre and time filters still lead — your history just refines them.</li>
+              <li>Every imported film is marked as watched and never recommended again.</li>
+              <li>Star ratings feed the same taste engine as ratings made in the app.</li>
+              <li>Mood, genre and time filters still lead. Your history just refines them.</li>
             </ul>
-            <Button asChild className="mt-5" size="sm">
-              <Link to="/">
-                <Clapperboard className="mr-1.5 h-4 w-4" /> Get recommendations
-              </Link>
+            <Button asChild className="mt-5">
+              <Link to="/">Get recommendations</Link>
             </Button>
           </div>
         </section>
 
         {unmatched.length > 0 && (
-          <section className="mt-8 rounded-2xl border border-border/60 bg-card/60 p-6">
-            <h2 className="text-xl text-gold">Couldn't match {unmatched.length} films</h2>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+          <section className="mt-10">
+            <h2 className="font-sans text-lg font-semibold tracking-normal">
+              Couldn't match {unmatched.length} films
+            </h2>
+            <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
               {unmatched.slice(0, 30).map((u) => (
-                <Badge key={`${u.title}-${u.year}`} variant="outline">
+                <li key={`${u.title}-${u.year}`}>
                   {u.title}
                   {u.year ? ` (${u.year})` : ""}
-                </Badge>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
       </main>

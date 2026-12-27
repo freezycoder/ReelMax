@@ -6,7 +6,6 @@ import logoUrl from "@/assets/moodreel-logo.png";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-
 export function SiteHeader() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -20,33 +19,37 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-border bg-background">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-3">
-        <Link to="/" className="flex items-center gap-2.5">
-          <img src={logoUrl} alt="Reelmax logo" className="h-9 w-9 rounded-lg object-contain" />
-          <span className="text-2xl leading-none text-gold">Reelmax</span>
+        <Link to="/" className="flex min-h-11 items-center gap-2.5">
+          <img src={logoUrl} alt="Reelmax logo" className="h-9 w-9 rounded-md object-contain" />
+          <span className="font-display text-2xl leading-none text-foreground">Reelmax</span>
         </Link>
 
-        <nav className="flex items-center gap-2">
+        <nav className="flex items-center gap-1 sm:gap-2">
           {!loading && user && (
             <>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/for-you">
-                  <Sparkles className="mr-1.5 h-4 w-4" /> For you
+                  <Sparkles className="h-4 w-4" />
+                  <span className="hidden sm:inline">For you</span>
                 </Link>
               </Button>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/import">
-                  <FileUp className="mr-1.5 h-4 w-4" /> Import
+                  <FileUp className="h-4 w-4" />
+                  <span className="hidden sm:inline">Import</span>
                 </Link>
               </Button>
               <Button asChild variant="ghost" size="sm">
                 <Link to="/watchlist">
-                  <Bookmark className="mr-1.5 h-4 w-4" /> Watchlist
+                  <Bookmark className="h-4 w-4" />
+                  <span className="hidden sm:inline">Watchlist</span>
                 </Link>
               </Button>
               <Button variant="outline" size="sm" onClick={signOut}>
-                <LogOut className="mr-1.5 h-4 w-4" /> Sign out
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign out</span>
               </Button>
             </>
           )}
