@@ -1,0 +1,14 @@
+{
+  "name": "Reelmax — Movies for your mood",
+  "short_name": "Reelmax",
+  "description": "Tell Reelmax how you feel, what genre you want and how long you have. Get film picks with IMDb and Rotten Tomatoes scores.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
