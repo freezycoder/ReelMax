@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { supabaseConfigured } from "@/lib/public-config";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -43,6 +44,7 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
+      if (!supabaseConfigured()) throw new Error("Sign-in isn't configured yet.");
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email,
@@ -67,6 +69,10 @@ function AuthPage() {
   };
 
   const google = async () => {
+    if (!supabaseConfigured()) {
+      toast.error("Sign-in isn't configured yet.");
+      return;
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },

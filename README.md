@@ -51,7 +51,7 @@ Postgres (existing Supabase project)
 
 Ranking lives in `src/lib/ranking.ts` and is covered by unit tests. Movie lookup needs `TMDB_API_KEY` and `OMDB_API_KEY` on the server.
 
-The production build targets Node (`nitro({ preset: "node-server" })`). That output is a standalone `.output/` directory you can run with `node .output/server/index.mjs` on any Node host, container, or PaaS. The previous Lovable build defaulted to Cloudflare Workers, which is the wrong default once the app is no longer published through Lovable.
+The production build targets Node (`nitro({ preset: "node-server" })`) unless `VERCEL` or `NITRO_PRESET` is set. The Node output is a standalone `.output/` directory you can run with `node .output/server/index.mjs` on any Node host, container, or PaaS. `vercel.json` marks the app as TanStack Start so a Vercel host does not look for a static `dist` folder. The previous Lovable build defaulted to Cloudflare Workers, which is the wrong default once the app is no longer published through Lovable.
 
 ## Run locally
 
@@ -77,7 +77,7 @@ bun run start
 
 Other scripts: `bun run lint`, `bun run typecheck`, `bun test`, `bun run test:e2e`.
 
-Without `TMDB_API_KEY`, local development serves a fixture shortlist so the results layout can be reviewed. Signed-in pages can be previewed in development with `?preview=1`. Neither path is active in production builds.
+Without `TMDB_API_KEY`, ReelMax serves a fixture shortlist so the results layout can be reviewed. Signed-in pages can be previewed in development with `?preview=1`. Once `TMDB_API_KEY` is set, recommendations use live catalogue data.
 
 ## Environment variables
 
@@ -93,7 +93,7 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `TMDB_API_KEY`                  | Server movie search, recommendations, Letterboxd matching |
 | `OMDB_API_KEY`                  | Server IMDb and Rotten Tomatoes scores                    |
 
-`VITE_*` values must be present **when you build**, because Vite bakes them into the client bundle.
+`VITE_*` values must be present **when you build**, because Vite bakes them into the client bundle. A host that can only set runtime secrets can provide `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` instead; the server injects those public values for the browser.
 
 The six migrations in `supabase/migrations` describe the existing schema. Do not apply them to the live database unless you intend to change it.
 

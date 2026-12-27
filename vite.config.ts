@@ -5,9 +5,12 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
-// Standard TanStack Start + Vite setup. Nitro's node-server preset emits a
-// standalone Node process (`node .output/server/index.mjs`) that any Node host
-// can run. Nitro still honours NITRO_PRESET when a platform injects it.
+// Standard TanStack Start + Vite setup. Local and Node hosts use Nitro's
+// node-server preset (`node .output/server/index.mjs`). On Vercel, leave the
+// preset unset so Nitro writes the Vercel output the host expects.
+const nitroPreset =
+  process.env["VERCEL"] || process.env["NITRO_PRESET"] ? undefined : "node-server";
+
 export default defineConfig({
   plugins: [
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
@@ -16,7 +19,7 @@ export default defineConfig({
       // Keep the custom SSR error wrapper in src/server.ts.
       server: { entry: "server" },
     }),
-    nitro({ preset: "node-server" }),
+    nitro(nitroPreset ? { preset: nitroPreset } : {}),
     viteReact(),
   ],
 });
