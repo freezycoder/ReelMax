@@ -1,17 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Clock, Film, Loader2, Sparkles, Ticket } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronDown, Film } from "lucide-react";
+import * as m from "motion/react-m";
 
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { IntensitySlider } from "@/components/IntensitySlider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ratingLabel } from "@/components/StarRating";
-import { MovieCard } from "@/components/MovieCard";
+import { ProgrammeList } from "@/components/ProgrammeList";
+import { MoodRow } from "@/components/MoodRow";
 import { AntiFilterPicker, useAntiFilters } from "@/components/AntiFilters";
+import { EmptyState, ErrorState, PosterSkeletons } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -22,6 +22,7 @@ import {
   savePreferences,
 } from "@/lib/watchlist";
 import { buildTaste, clearRating, fetchRatings, rateMovie } from "@/lib/ratings";
+import { storeProgramme } from "@/lib/programme-cache";
 import {
   GENRES,
   INTENSITY_LEVELS,
@@ -32,6 +33,7 @@ import {
   type Recommendation,
 } from "@/lib/moods";
 import { recommendMovies } from "@/lib/movies.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,7 +66,10 @@ function Index() {
   const [time, setTime] = useState<number>(110);
   const [intensity, setIntensity] = useState<number>(3);
   const [kind, setKind] = useState<MediaKind>("movie");
+  const [fineTuneOpen, setFineTuneOpen] = useState(false);
   const { tags: antiTags, toggle: toggleAnti } = useAntiFilters();
+  const revealed = useRef(false);
+  const skipMoodFetch = useRef(true);
 
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
@@ -79,11 +84,18 @@ function Index() {
       exclude?: number[];
       excludeTags?: string[];
       kind?: MediaKind;
-    }) => recommend({ data: input }),
-    onSuccess: () =>
+      scroll?: boolean;
+    }) => {
+      const { scroll: _scroll, ...data } = input;
+      return recommend({ data });
+    },
+    onSuccess: (data, variables) => {
+      if (data.results?.length) storeProgramme(data.results);
+      if (!(variables as { scroll?: boolean }).scroll) return;
       requestAnimationFrame(() =>
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      ),
+      );
+    },
   });
 
   const { user } = useAuth();
@@ -119,7 +131,7 @@ function Index() {
   });
 
   const taste = buildTaste(ratingsQuery.data ?? []);
-  const myRatings = new Map((ratingsQuery.data ?? []).map((r) => [r.movie_id, r]));
+  const myRatings = new Map((ratingsQuery.data ?? []).map((r) => [r.movie_id, r.rating]));
 
   const rate = useMutation({
     mutationFn: async (v: { movie: Recommendation; rating: number | null }) => {
@@ -156,15 +168,14 @@ function Index() {
   });
 
   const selectedMood = MOODS.find((m) => m.id === mood);
-  const selectedTime = TIME_OPTIONS.find((t) => t.value === time);
   const level = INTENSITY_LEVELS.find((l) => l.value === intensity) ?? INTENSITY_LEVELS[2]!;
 
   const toggleGenre = (id: number) =>
     setGenres((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
 
-  const run = () => {
+  const run = (scroll = true, nextMood = selectedMood?.id ?? null) => {
     const input = {
-      mood: selectedMood?.id ?? null,
+      mood: nextMood,
       genres,
       maxRuntime: time,
       intensity,
@@ -172,6 +183,7 @@ function Index() {
       exclude: taste.seen,
       excludeTags: antiTags,
       kind,
+      scroll,
     };
     mutation.mutate(input);
     if (user) {
@@ -184,72 +196,84 @@ function Index() {
     }
   };
 
+  useEffect(() => {
+    run(false);
+    // Load tonight's default programme once so home is not an empty form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (skipMoodFetch.current) {
+      skipMoodFetch.current = false;
+      return;
+    }
+    run(false, mood);
+    // Refresh the programme when the mood radio changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mood]);
+
+  const results = mutation.data?.results ?? [];
+  const showReveal = !revealed.current && results.length > 0;
+  useEffect(() => {
+    if (results.length > 0) revealed.current = true;
+  }, [results.length]);
+
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-12 md:pt-20">
-        <header className="rise-in text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-4 py-1.5 text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
-            <span className="marquee-dot h-1.5 w-1.5 rounded-full bg-primary" />
-            TMDB · IMDb · Rotten Tomatoes
-          </div>
-          <h1 className="mt-6 text-balance text-6xl leading-[0.95] md:text-8xl">
-            <span className="text-gold">Reelmax</span>
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-pretty text-base text-muted-foreground md:text-lg">
-            Tell us how you feel, what you're in the mood to watch, and how long you've got. We'll
-            do the deciding.
-          </p>
-        </header>
+      <main className="page-shell" data-testid="page-main">
+        <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">Tonight</h1>
 
-        {/* Bento picker */}
-        <section className="mt-12 grid gap-4 md:grid-cols-3">
-          <div className="bento-tile grain rise-in p-6 md:col-span-2 md:p-8">
-            <Step number={1} title="How are you feeling?" />
-            <div className="-mx-6 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0">
-              {MOODS.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setMood(m.id === mood ? null : m.id)}
-                  aria-pressed={mood === m.id}
-                  className={cn(
-                    "sheen group relative min-w-[45%] shrink-0 snap-center overflow-hidden rounded-xl border border-border bg-secondary/30 p-4 text-left transition-all duration-300 sm:min-w-0",
-                    "hover:-translate-y-1 hover:border-primary/60 hover:bg-secondary/60 active:scale-[0.98]",
-                    mood === m.id && "border-primary bg-secondary shadow-[var(--shadow-glow)]",
-                  )}
-                >
-                  <span className="block text-2xl transition-transform duration-300 group-hover:scale-125 group-hover:-rotate-6">
-                    {m.emoji}
-                  </span>
-                  <span className="mt-2 block text-sm font-semibold">{m.label}</span>
-                  <span className="block text-xs text-muted-foreground">{m.blurb}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-1 text-center text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:hidden">
-              Swipe for more moods
-            </p>
+        <section className="mt-8">
+          <MoodRow
+            mood={mood}
+            onChange={(next) => {
+              setMood(next);
+            }}
+          />
+        </section>
 
-            <div className="mt-6 rounded-xl border border-border bg-secondary/25 p-4">
+        <div
+          className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          data-testid="primary-cta-bar"
+        >
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-2 text-base"
+            aria-expanded={fineTuneOpen}
+            onClick={() => setFineTuneOpen((open) => !open)}
+          >
+            Fine-tune
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
+                fineTuneOpen && "rotate-180",
+              )}
+            />
+          </button>
+          <Button
+            size="lg"
+            onClick={() => run(true)}
+            disabled={mutation.isPending}
+            data-testid="primary-cta"
+            className="w-full sm:w-auto"
+          >
+            {mutation.isPending ? "Finding films…" : "Find films"}
+          </Button>
+        </div>
+
+        {fineTuneOpen && (
+          <div className="relative z-10 mt-6 border-t border-border bg-background">
+            <section className="border-b border-border py-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <label htmlFor="intensity" className="text-sm font-semibold">
-                  How much should the mood steer things?
-                </label>
-                <span className="text-sm font-semibold text-primary">
-                  {level.label}
-                  <span className="ml-2 font-normal text-muted-foreground">{level.hint}</span>
-                </span>
+                <h2 className="text-lg">Intensity</h2>
+                <span className="figure text-sm">{level.label}</span>
               </div>
-              <IntensitySlider
-                className="mt-5"
-                min={1}
-                max={5}
-                value={intensity}
-                onChange={(v) => setIntensity(v)}
+              <div
+                className="mt-3 grid grid-cols-2 gap-px bg-border sm:grid-cols-5"
+                role="group"
                 aria-label="Mood intensity"
-                disabled={!mood}
-              />
-              <div className="mt-2 grid grid-cols-5 gap-1">
+              >
                 {INTENSITY_LEVELS.map((l) => (
                   <button
                     key={l.value}
@@ -258,224 +282,131 @@ function Index() {
                     onClick={() => setIntensity(l.value)}
                     aria-pressed={intensity === l.value}
                     className={cn(
-                      "rounded-lg py-2 text-[11px] uppercase tracking-[0.1em] transition-colors disabled:opacity-40",
+                      "min-h-11 bg-background px-2 text-sm disabled:opacity-40",
                       intensity === l.value
-                        ? "bg-primary/15 text-primary"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "font-semibold text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]"
+                        : "text-foreground",
                     )}
                   >
                     {l.label}
                   </button>
                 ))}
               </div>
-              {!mood && (
-                <p className="mt-2 text-xs text-muted-foreground">Pick a mood above to use this.</p>
-              )}
-            </div>
-          </div>
+            </section>
 
-          <div className="bento-tile rise-in flex flex-col justify-between p-6 md:p-8">
-            <Step number={3} title="Your window" />
-            <div className="mt-5 flex gap-2" role="group" aria-label="Films or series">
-              {MEDIA_KINDS.map((k) => (
-                <button
-                  key={k.value}
-                  onClick={() => setKind(k.value)}
-                  aria-pressed={kind === k.value}
-                  className={cn(
-                    "flex-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold transition-all",
-                    kind === k.value
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "hover:border-primary/60",
-                  )}
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-            <div className="mt-5 space-y-2.5">
-              {TIME_OPTIONS.map((t) => (
-                <button
-                  key={t.value}
-                  onClick={() => setTime(t.value)}
-                  aria-pressed={time === t.value}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border border-border bg-secondary/30 px-4 py-3 text-left transition-all duration-300",
-                    "hover:translate-x-1 hover:border-primary/60",
-                    time === t.value && "border-primary bg-secondary shadow-[var(--shadow-glow)]",
-                  )}
-                >
-                  <Clock
+            <section className="border-b border-border py-5">
+              <h2 className="text-lg">Format</h2>
+              <div
+                className="mt-3 grid grid-cols-3 gap-px bg-border"
+                role="group"
+                aria-label="Films or series"
+              >
+                {MEDIA_KINDS.map((k) => (
+                  <button
+                    key={k.value}
+                    onClick={() => setKind(k.value)}
+                    aria-pressed={kind === k.value}
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-colors",
-                      time === t.value ? "text-primary" : "text-muted-foreground",
+                      "min-h-11 bg-background text-base",
+                      kind === k.value
+                        ? "font-semibold text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]"
+                        : "text-foreground",
                     )}
-                  />
-                  <span className="flex-1">
-                    <span className="block text-sm font-semibold">{t.label}</span>
-                    <span className="block text-xs text-muted-foreground">{t.hint}</span>
-                  </span>
-                </button>
-              ))}
+                  >
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="border-b border-border py-5">
+              <h2 className="text-lg">Runtime</h2>
+              <div className="mt-3 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+                {TIME_OPTIONS.map((t) => (
+                  <button
+                    key={t.value}
+                    onClick={() => setTime(t.value)}
+                    aria-pressed={time === t.value}
+                    className={cn(
+                      "min-h-11 bg-background px-2 text-base",
+                      time === t.value
+                        ? "font-semibold text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]"
+                        : "text-foreground",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="border-b border-border py-5">
+              <h2 className="text-lg">Genre</h2>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                {GENRES.map((g) => (
+                  <button
+                    key={g.id}
+                    onClick={() => toggleGenre(g.id)}
+                    aria-pressed={genres.includes(g.id)}
+                    className={cn("chip", genres.includes(g.id) && "chip-active")}
+                  >
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <div className="py-5">
+              <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
             </div>
           </div>
+        )}
 
-          <div className="bento-tile rise-in p-6 md:col-span-3 md:p-8">
-            <Step
-              number={2}
-              title="Any genre in mind?"
-              hint="Optional — we'll infer it from your mood"
-            />
-            <div className="mt-5 flex flex-wrap gap-2">
-              {GENRES.map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => toggleGenre(g.id)}
-                  aria-pressed={genres.includes(g.id)}
-                  className={cn(
-                    "rounded-full border border-border px-4 py-1.5 text-sm text-muted-foreground transition-all duration-200",
-                    "hover:-translate-y-0.5 hover:border-primary/60 hover:text-foreground active:scale-95",
-                    genres.includes(g.id) &&
-                      "border-primary bg-primary font-semibold text-primary-foreground shadow-[var(--shadow-glow)] hover:text-primary-foreground",
-                  )}
-                >
-                  {g.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <div className="bento-tile rise-in mt-4 p-6 md:p-8">
-          <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
-        </div>
-
-        {/* Sticky action bar */}
-        <div className="sticky bottom-4 z-20 mt-6">
-          <div className="surface-card flex flex-col items-center gap-4 p-4 md:flex-row md:justify-between md:px-6">
-            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              <Ticket className="h-4 w-4 text-primary" />
-              <span className="text-foreground">
-                {selectedMood ? `${selectedMood.emoji} ${selectedMood.label}` : "Any mood"}
-              </span>
-              <span>·</span>
-              <span className="text-foreground">
-                {genres.length
-                  ? `${genres.length} genre${genres.length > 1 ? "s" : ""}`
-                  : "Any genre"}
-              </span>
-              <span>·</span>
-              <span className="text-foreground">{selectedTime?.label}</span>
-              {selectedMood && (
-                <>
-                  <span>·</span>
-                  <span className="text-foreground">Mood {level.label.toLowerCase()}</span>
-                </>
-              )}
-              {antiTags.length > 0 && (
-                <>
-                  <span>·</span>
-                  <span className="text-foreground">
-                    {antiTags.length} filter{antiTags.length > 1 ? "s" : ""} off
-                  </span>
-                </>
-              )}
-              {taste.rated >= 2 && (
-                <>
-                  <span>·</span>
-                  <span className="text-primary">Tuned to {taste.rated} films you rated</span>
-                </>
-              )}
-            </p>
-            <Button
-              size="lg"
-              onClick={run}
-              disabled={mutation.isPending}
-              className="w-full rounded-xl py-6 text-base font-semibold transition-transform hover:scale-[1.02] active:scale-95 md:w-auto md:px-10"
-            >
-              {mutation.isPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finding your film…
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-2 h-4 w-4" /> Recommend me a film
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-
-        <section ref={resultsRef} className="mt-16 scroll-mt-8">
-          {mutation.isPending && (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-[26rem] w-full rounded-2xl" />
-              ))}
-            </div>
-          )}
+        <section ref={resultsRef} className="mt-10 scroll-mt-24" data-testid="results">
+          {mutation.isPending && results.length === 0 && <PosterSkeletons />}
 
           {mutation.isError && (
-            <p className="text-center text-sm text-destructive">
-              Something went wrong finding films. Please try again.
-            </p>
+            <ErrorState
+              title="Couldn't load films"
+              body="Try again in a moment."
+              action={
+                <Button variant="outline" onClick={() => run(true)}>
+                  Try again
+                </Button>
+              }
+            />
           )}
 
           {mutation.data?.error && (
-            <p className="text-center text-sm text-muted-foreground">{mutation.data.error}</p>
+            <ErrorState title="Movie data unavailable" body={mutation.data.error} />
           )}
 
-          {mutation.data?.results && mutation.data.results.length > 0 && (
+          {results.length > 0 && (
             <>
-              <h2 className="text-center text-4xl md:text-5xl">
-                Tonight's <span className="text-gold">shortlist</span>
-              </h2>
-              <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {mutation.data.results.map((movie, i) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    index={i}
-                    signedIn={!!user}
-                    saved={savedIds.has(movie.id)}
-                    onSave={() => saveToggle.mutate(movie)}
-                    myRating={myRatings.get(movie.id)?.rating ?? null}
-                    onRate={(rating) => rate.mutate({ movie, rating })}
-                  />
-                ))}
-              </div>
+              <h2 className="text-[2rem] md:text-[2.75rem]">Programme</h2>
+              <m.div
+                className="mt-2"
+                animate={{ opacity: mutation.isPending ? 0.55 : 1 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+              >
+                <ProgrammeList
+                  results={results}
+                  signedIn={!!user}
+                  savedIds={savedIds}
+                  ratings={myRatings}
+                  reveal={showReveal}
+                  onSave={(movie) => saveToggle.mutate(movie)}
+                  onRate={(movie, rating) => rate.mutate({ movie, rating })}
+                />
+              </m.div>
             </>
           )}
 
           {mutation.data?.results?.length === 0 && !mutation.data.error && (
-            <p className="text-center text-sm text-muted-foreground">
-              No films matched that combination. Try loosening the genre or the time limit.
-            </p>
-          )}
-
-          {!mutation.data && !mutation.isPending && !mutation.isError && (
-            <div className="bento-tile grain flex flex-col items-center gap-3 px-6 py-16 text-center">
-              <Film className="h-8 w-8 text-primary" />
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Your shortlist appears here — ranked by how well each film fits your mood, your
-                genres and your evening.
-              </p>
-            </div>
+            <EmptyState icon={Film} title="No films matched" body="Loosen genre or runtime." />
           )}
         </section>
       </main>
     </>
-  );
-}
-
-function Step({ number, title, hint }: { number: number; title: string; hint?: string }) {
-  return (
-    <div className="flex items-baseline gap-3">
-      <span className="text-xs font-semibold tracking-[0.2em] text-primary">
-        {String(number).padStart(2, "0")}
-      </span>
-      <h2 className="text-2xl md:text-3xl">{title}</h2>
-      {hint && <span className="hidden text-xs text-muted-foreground sm:inline">{hint}</span>}
-    </div>
   );
 }

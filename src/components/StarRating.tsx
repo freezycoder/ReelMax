@@ -18,11 +18,7 @@ export function StarRating({
 }) {
   const dim = size === "sm" ? "h-4 w-4" : "h-5 w-5";
   return (
-    <div
-      className={cn("flex items-center gap-0.5", className)}
-      role="group"
-      aria-label="Rate this film"
-    >
+    <div className={cn("flex items-center", className)} role="group" aria-label="Rate this film">
       {[1, 2, 3, 4, 5].map((n) => {
         const active = (value ?? 0) >= n;
         return (
@@ -38,8 +34,8 @@ export function StarRating({
               onChange(value === n ? null : n);
             }}
             className={cn(
-              "rounded-full p-0.5 transition-transform hover:scale-125 disabled:opacity-50",
-              active ? "text-primary" : "text-muted-foreground/60 hover:text-primary/70",
+              "flex h-11 w-11 items-center justify-center disabled:opacity-50",
+              active ? "text-primary" : "text-foreground hover:text-accent",
             )}
           >
             <Star className={cn(dim, active && "fill-current")} />

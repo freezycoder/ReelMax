@@ -20,12 +20,23 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
       - name: Test
-        run: bun test
+        run: bun test src
       - name: Build
         run: bun run build
         env:
           # Public client placeholders so the production bundle can boot in CI.
           # Real values belong in the host environment, never in the repo.
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          VITE_SUPABASE_PROJECT_ID: example
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      - name: Install Playwright
+        run: bunx playwright install --with-deps chromium
+      - name: Mobile layout checks
+        run: bun run test:e2e
+        env:
+          CI: true
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
           VITE_SUPABASE_PROJECT_ID: example

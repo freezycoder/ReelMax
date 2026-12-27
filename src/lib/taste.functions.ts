@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { GENRES } from "./moods";
 import { fromTvGenres } from "./recommend.server";
+import { FIXTURE_TASTE_DECK, fixturesEnabled } from "./ui-fixtures";
 
 export type TasteCard = {
   id: number;
@@ -35,6 +36,7 @@ export const fetchTasteDeck = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ cards: TasteCard[]; error?: string }> => {
     const key = process.env["TMDB_API_KEY"];
+    if (!key && fixturesEnabled()) return { cards: FIXTURE_TASTE_DECK };
     if (!key) return { cards: [], error: "Movie data isn't configured yet." };
     const base = {
       api_key: key,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { isUiPreview, PREVIEW_USER } from "@/lib/ui-preview";
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -17,6 +18,10 @@ export function useAuth() {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  if (isUiPreview()) {
+    return { session: null, user: PREVIEW_USER, loading: false };
+  }
 
   const user: User | null = session?.user ?? null;
   return { session, user, loading };

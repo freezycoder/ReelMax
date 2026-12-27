@@ -1,31 +1,26 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ * ReelMax — repertory listings sheet
+ * Newsreader for titles and body. IBM Plex Mono for figures.
+ * Light paper is the default. Dark follows prefers-color-scheme or the toggle.
  */
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -59,58 +54,88 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --font-display: "Newsreader Variable", "Newsreader", serif;
+  --font-sans: "Newsreader Variable", "Newsreader", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --text-display: 3.5rem;
+  --text-title: 2.25rem;
+  --text-section: 1.375rem;
 }
 
 :root {
-  --radius: 1rem;
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-body: "Karla", system-ui, sans-serif;
+  --radius: 0px;
+  --font-display: "Newsreader Variable", "Newsreader", serif;
+  --font-body: "Newsreader Variable", "Newsreader", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --background: oklch(0.14 0.007 60);
-  --foreground: oklch(0.95 0.012 85);
-  --card: oklch(0.19 0.009 62);
-  --card-foreground: oklch(0.95 0.012 85);
-  --popover: oklch(0.19 0.009 62);
-  --popover-foreground: oklch(0.95 0.012 85);
-  --primary: oklch(0.81 0.135 82);
-  --primary-foreground: oklch(0.16 0.012 70);
-  --secondary: oklch(0.25 0.012 66);
-  --secondary-foreground: oklch(0.95 0.012 85);
-  --muted: oklch(0.24 0.011 66);
-  --muted-foreground: oklch(0.73 0.015 78);
-  --accent: oklch(0.81 0.135 82);
-  --accent-foreground: oklch(0.16 0.012 70);
-  --destructive: oklch(0.6 0.2 27);
-  --destructive-foreground: oklch(0.97 0.01 85);
-  --border: oklch(0.3 0.014 68);
-  --input: oklch(0.3 0.014 68);
-  --ring: oklch(0.81 0.135 82);
-  --chart-1: oklch(0.81 0.135 82);
-  --chart-2: oklch(0.65 0.12 60);
-  --chart-3: oklch(0.6 0.118 184.704);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.17 0.008 62);
-  --sidebar-foreground: oklch(0.95 0.012 85);
-  --sidebar-primary: oklch(0.81 0.135 82);
-  --sidebar-primary-foreground: oklch(0.16 0.012 70);
-  --sidebar-accent: oklch(0.25 0.012 66);
-  --sidebar-accent-foreground: oklch(0.95 0.012 85);
-  --sidebar-border: oklch(0.3 0.014 68);
-  --sidebar-ring: oklch(0.81 0.135 82);
-
-  --gradient-stage:
-    radial-gradient(110% 80% at 15% -10%, oklch(0.4 0.09 72 / 0.4), transparent 62%),
-    radial-gradient(90% 70% at 90% 0%, oklch(0.34 0.06 42 / 0.35), transparent 60%),
-    linear-gradient(180deg, oklch(0.14 0.007 60), oklch(0.11 0.006 58));
-  --gradient-gold: linear-gradient(100deg, oklch(0.92 0.11 95), oklch(0.75 0.15 62));
-  --shadow-poster: 0 24px 60px -20px oklch(0 0 0 / 0.8);
-  --shadow-glow: 0 0 0 1px oklch(0.81 0.135 82 / 0.4), 0 20px 60px -20px oklch(0.81 0.135 82 / 0.4);
+  --background: #f3efe6;
+  --foreground: #161410;
+  --card: #f3efe6;
+  --card-foreground: #161410;
+  --popover: #f3efe6;
+  --popover-foreground: #161410;
+  --primary: #161410;
+  --primary-foreground: #f3efe6;
+  --secondary: #e7e0d2;
+  --secondary-foreground: #161410;
+  --muted: #e7e0d2;
+  --muted-foreground: #3a342c;
+  --accent: #9c2f1a;
+  --accent-foreground: #f3efe6;
+  --destructive: #9c2f1a;
+  --destructive-foreground: #f3efe6;
+  --border: #c9c0b2;
+  --input: #c9c0b2;
+  --ring: #9c2f1a;
+  --chart-1: #9c2f1a;
+  --chart-2: #3a342c;
+  --chart-3: #161410;
+  --chart-4: #6b6258;
+  --chart-5: #c9c0b2;
+  --sidebar: #f3efe6;
+  --sidebar-foreground: #161410;
+  --sidebar-primary: #161410;
+  --sidebar-primary-foreground: #f3efe6;
+  --sidebar-accent: #e7e0d2;
+  --sidebar-accent-foreground: #161410;
+  --sidebar-border: #c9c0b2;
+  --sidebar-ring: #9c2f1a;
+  --shadow-poster: none;
 }
 
-@theme inline {
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Karla", system-ui, sans-serif;
+.dark {
+  --background: #12110f;
+  --foreground: #f4f0e8;
+  --card: #12110f;
+  --card-foreground: #f4f0e8;
+  --popover: #1a1916;
+  --popover-foreground: #f4f0e8;
+  --primary: #f4f0e8;
+  --primary-foreground: #12110f;
+  --secondary: #24221e;
+  --secondary-foreground: #f4f0e8;
+  --muted: #24221e;
+  --muted-foreground: #e4ddd2;
+  --accent: #e07a62;
+  --accent-foreground: #12110f;
+  --destructive: #e07a62;
+  --destructive-foreground: #12110f;
+  --border: #3a3732;
+  --input: #3a3732;
+  --ring: #e07a62;
+  --chart-1: #e07a62;
+  --chart-2: #e4ddd2;
+  --chart-3: #f4f0e8;
+  --chart-4: #b7b0a4;
+  --chart-5: #3a3732;
+  --sidebar: #12110f;
+  --sidebar-foreground: #f4f0e8;
+  --sidebar-primary: #f4f0e8;
+  --sidebar-primary-foreground: #12110f;
+  --sidebar-accent: #24221e;
+  --sidebar-accent-foreground: #f4f0e8;
+  --sidebar-border: #3a3732;
+  --sidebar-ring: #e07a62;
 }
 
 @layer base {
@@ -118,108 +143,94 @@
     border-color: var(--color-border);
   }
 
+  html {
+    overflow-x: hidden;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
   body {
-    background: var(--gradient-stage);
-    background-attachment: fixed;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+
+  body {
+    background: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);
+    font-size: 1.125rem;
+    line-height: 1.45;
+    font-optical-sizing: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html,
+    body {
+      transition: none;
+    }
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-weight: 560;
+    letter-spacing: -0.03em;
+    color: var(--color-foreground);
+    font-optical-sizing: auto;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
   }
 }
 
-@utility text-gold {
-  background: var(--gradient-gold);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@utility page-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding: 1.5rem 1.25rem 3.5rem;
 }
 
-@utility surface-card {
-  background-color: color-mix(in oklab, var(--color-card) 88%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-poster);
-  backdrop-filter: blur(10px);
-}
-
-@utility bento-tile {
-  position: relative;
+@utility poster-frame {
   overflow: hidden;
-  background-color: color-mix(in oklab, var(--color-card) 85%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-poster);
-  backdrop-filter: blur(10px);
-  transition:
-    border-color 0.3s ease,
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
-
-  &:hover {
-    border-color: color-mix(in oklab, var(--color-primary) 45%, transparent);
-    box-shadow: var(--shadow-glow);
-  }
+  background: var(--color-secondary);
 }
 
-@utility grain {
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.05;
-    background-image: radial-gradient(oklch(1 0 0 / 0.5) 1px, transparent 1px);
-    background-size: 3px 3px;
-  }
+@utility poster-frame-hover {
+  overflow: visible;
 }
 
-@utility sheen {
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -40% -120%;
-    background: linear-gradient(100deg, transparent 40%, oklch(1 0 0 / 0.09) 50%, transparent 60%);
-    transform: translateX(-60%);
-    transition: transform 0.9s ease;
-    pointer-events: none;
-  }
-
-  &:hover::before {
-    transform: translateX(60%);
-  }
+@utility figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0;
 }
 
-@utility rise-in {
-  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+@utility chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid transparent;
+  padding: 0.5rem 0.15rem;
+  font-size: 1.05rem;
+  color: var(--color-foreground);
 }
 
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+@utility chip-active {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
 }
 
-@keyframes marquee-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@utility marquee-dot {
-  animation: marquee-pulse 2.4s ease-in-out infinite;
+@utility rule {
+  border-top: 1px solid var(--color-border);
 }

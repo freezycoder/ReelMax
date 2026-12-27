@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Check, Clapperboard, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SiteHeader } from "@/components/SiteHeader";
+import { EmptyState, ErrorState, PosterSkeletons } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
 import { StarRating, ratingLabel } from "@/components/StarRating";
 import { clearRating, fetchRatings, rateMovie } from "@/lib/ratings";
 import { useAuth } from "@/hooks/useAuth";
+import { posterSrc, posterSrcSet } from "@/lib/poster";
 import { fetchWatchlist, removeFromWatchlist, toggleWatched } from "@/lib/watchlist";
 
 export const Route = createFileRoute("/_authenticated/watchlist")({
@@ -33,7 +33,10 @@ export const Route = createFileRoute("/_authenticated/watchlist")({
 function WatchlistPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { data, isLoading } = useQuery({ queryKey: ["watchlist"], queryFn: fetchWatchlist });
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["watchlist"],
+    queryFn: fetchWatchlist,
+  });
   const ratingsQuery = useQuery({ queryKey: ["ratings"], queryFn: fetchRatings, enabled: !!user });
   const myRatings = new Map((ratingsQuery.data ?? []).map((r) => [r.movie_id, r.rating]));
 
@@ -91,67 +94,84 @@ function WatchlistPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl px-5 pb-24 pt-12">
-        <h1 className="text-5xl md:text-6xl">
-          Your <span className="text-gold">watchlist</span>
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Films you saved, kept to your account across devices.
-        </p>
+      <main className="page-shell">
+        <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">Watchlist</h1>
 
         {isLoading && (
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-72 w-full rounded-2xl" />
-            ))}
+          <div className="mt-10">
+            <PosterSkeletons count={3} />
           </div>
         )}
 
-        {!isLoading && (data?.length ?? 0) === 0 && (
-          <div className="bento-tile grain mt-10 flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <Bookmark className="h-8 w-8 text-primary" />
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Nothing saved yet. Get a shortlist and tap the bookmark on any film.
-            </p>
-            <Button asChild className="mt-2">
-              <Link to="/">Find a film</Link>
-            </Button>
-          </div>
+        {isError && (
+          <ErrorState
+            title="Couldn't load your watchlist"
+            body="Check your connection and try again."
+            action={
+              <Button variant="outline" onClick={() => void refetch()}>
+                Try again
+              </Button>
+            }
+          />
         )}
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {!isLoading && !isError && (data?.length ?? 0) === 0 && (
+          <EmptyState
+            icon={Bookmark}
+            title="Nothing saved yet"
+            body="Get a shortlist and tap the bookmark on any film."
+            action={
+              <Button asChild>
+                <Link to="/">Find films</Link>
+              </Button>
+            }
+          />
+        )}
+
+        <div className="mt-8">
           {data?.map((row) => (
-            <article key={row.id} className="bento-tile sheen flex overflow-hidden">
-              <div className="relative w-28 shrink-0 bg-secondary">
+            <article
+              key={row.id}
+              className="grid grid-cols-[7.25rem_1fr] gap-4 border-t border-border py-4 sm:grid-cols-[9.5rem_1fr]"
+            >
+              <div className="poster-frame relative aspect-[2/3]">
                 {row.poster ? (
                   <img
-                    src={row.poster}
+                    src={posterSrc(row.poster, 342) ?? row.poster}
+                    srcSet={posterSrcSet(row.poster)}
+                    sizes="(max-width: 640px) 7.25rem, 9.5rem"
                     alt={`${row.title} poster`}
+                    width={342}
+                    height={513}
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-muted-foreground">
+                  <div className="flex h-full items-center justify-center">
                     <Clapperboard className="h-6 w-6" />
                   </div>
                 )}
               </div>
-              <div className="flex flex-1 flex-col p-4">
+              <div className="min-w-0">
                 <h2
-                  className={cn("text-xl leading-snug", row.watched && "line-through opacity-70")}
+                  className={cn(
+                    "font-display text-[1.85rem] leading-[0.95] sm:text-[2.35rem]",
+                    row.watched && "line-through opacity-70",
+                  )}
                 >
-                  {row.title} <span className="text-sm text-muted-foreground">{row.year}</span>
+                  {row.title}
                 </h2>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                  {row.match_score != null && (
-                    <Badge variant="secondary">{row.match_score}% match</Badge>
-                  )}
-                  {row.imdb && <Badge variant="secondary">IMDb {row.imdb}</Badge>}
-                  {row.rotten_tomatoes && (
-                    <Badge variant="secondary">🍅 {row.rotten_tomatoes}</Badge>
-                  )}
-                </div>
-                <div className="mt-3 flex items-center gap-2">
+                <p className="figure mt-2 text-sm">
+                  {[
+                    row.year,
+                    row.match_score != null ? `${row.match_score}% match` : null,
+                    row.imdb ? `IMDb ${row.imdb}` : null,
+                    row.rotten_tomatoes ? `RT ${row.rotten_tomatoes}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join("   ")}
+                </p>
+                <div className="mt-2">
                   <StarRating
                     size="sm"
                     value={myRatings.get(row.movie_id) ?? null}
@@ -168,21 +188,23 @@ function WatchlistPage() {
                       })
                     }
                   />
-                  <span className="text-xs text-muted-foreground">
-                    {ratingLabel(myRatings.get(row.movie_id) ?? null) ?? "Rate it"}
-                  </span>
                 </div>
-                <div className="mt-auto flex gap-2 pt-4">
+                <p className="text-base">{ratingLabel(myRatings.get(row.movie_id) ?? null)}</p>
+                <div className="mt-2 flex gap-2">
                   <Button
                     size="sm"
                     variant={row.watched ? "default" : "outline"}
                     onClick={() => watched.mutate({ movieId: row.movie_id, watched: !row.watched })}
                   >
-                    <Check className="mr-1 h-3.5 w-3.5" />{" "}
-                    {row.watched ? "Watched" : "Mark watched"}
+                    <Check className="h-4 w-4" /> {row.watched ? "Watched" : "Mark watched"}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove.mutate(row.movie_id)}>
-                    <Trash2 className="h-3.5 w-3.5" />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Remove ${row.title}`}
+                    onClick={() => remove.mutate(row.movie_id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               </div>

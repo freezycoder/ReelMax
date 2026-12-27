@@ -75,7 +75,9 @@ bun run build
 bun run start
 ```
 
-Other scripts: `bun run lint`, `bun run typecheck`, `bun test`.
+Other scripts: `bun run lint`, `bun run typecheck`, `bun test`, `bun run test:e2e`.
+
+Without `TMDB_API_KEY`, local development serves a fixture shortlist so the results layout can be reviewed. Signed-in pages can be previewed in development with `?preview=1`. Neither path is active in production builds.
 
 ## Environment variables
 

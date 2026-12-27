@@ -1,5 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Recommendation } from "@/lib/moods";
+import {
+  addPreviewWatchlist,
+  readPreviewWatchlist,
+  removePreviewWatchlist,
+} from "@/lib/preview-watchlist";
+import { isUiPreview } from "@/lib/ui-preview";
 
 export type WatchlistRow = {
   id: string;
@@ -20,6 +26,7 @@ export type WatchlistRow = {
 };
 
 export async function fetchWatchlist(): Promise<WatchlistRow[]> {
+  if (isUiPreview()) return readPreviewWatchlist();
   const { data, error } = await supabase
     .from("watchlist")
     .select("*")
@@ -29,6 +36,10 @@ export async function fetchWatchlist(): Promise<WatchlistRow[]> {
 }
 
 export async function addToWatchlist(userId: string, movie: Recommendation) {
+  if (isUiPreview()) {
+    addPreviewWatchlist(movie);
+    return;
+  }
   const { error } = await supabase.from("watchlist").upsert(
     {
       user_id: userId,
@@ -51,6 +62,10 @@ export async function addToWatchlist(userId: string, movie: Recommendation) {
 }
 
 export async function removeFromWatchlist(movieId: number) {
+  if (isUiPreview()) {
+    removePreviewWatchlist(movieId);
+    return;
+  }
   const { error } = await supabase.from("watchlist").delete().eq("movie_id", movieId);
   if (error) throw error;
 }
@@ -68,6 +83,7 @@ export type Preferences = {
 };
 
 export async function fetchPreferences(): Promise<Preferences | null> {
+  if (isUiPreview()) return null;
   const { data, error } = await supabase
     .from("preferences")
     .select("mood, genres, max_runtime, intensity")

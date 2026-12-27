@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { GENRES, type Recommendation } from "@/lib/moods";
+import { FIXTURE_RATINGS } from "@/lib/ui-fixtures";
+import { isUiPreview } from "@/lib/ui-preview";
 
 export type RatingRow = {
   id: string;
@@ -25,6 +27,7 @@ export function genreIdsFromNames(names: string[] | null | undefined): number[] 
 }
 
 export async function fetchRatings(): Promise<RatingRow[]> {
+  if (isUiPreview()) return FIXTURE_RATINGS;
   const { data, error } = await supabase
     .from("ratings")
     .select("id, movie_id, title, poster, year, genre_ids, rating, watched, created_at, source")
