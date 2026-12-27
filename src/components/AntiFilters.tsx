@@ -43,9 +43,8 @@ export function AntiFilterPicker({
 }) {
   return (
     <div className={className}>
-      <h2 className="font-sans text-base font-semibold tracking-normal">Never recommend me…</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Optional. These stay filtered out.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <h2 className="text-lg">Never recommend</h2>
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
         {ANTI_FILTERS.map((f) => {
           const on = tags.includes(f.id);
           return (
@@ -54,10 +53,7 @@ export function AntiFilterPicker({
               onClick={() => onToggle(f.id)}
               aria-pressed={on}
               title={f.hint}
-              className={cn(
-                "chip",
-                on && "border-destructive bg-destructive/15 font-semibold text-destructive",
-              )}
+              className={cn("chip", on && "chip-active")}
             >
               {f.label}
             </button>
@@ -65,8 +61,8 @@ export function AntiFilterPicker({
         })}
       </div>
       {tags.length > 0 && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Saved on this device · {tags.length} filter{tags.length > 1 ? "s" : ""} active
+        <p className="figure mt-3 text-sm">
+          {tags.length} filter{tags.length > 1 ? "s" : ""} on
         </p>
       )}
     </div>

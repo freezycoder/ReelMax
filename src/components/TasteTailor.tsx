@@ -46,11 +46,7 @@ export function TasteTailor({
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-sans text-lg font-semibold tracking-normal">Tailor your taste</h2>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Letterboxd doesn't track series, so star the shows you've watched. We lean the picks
-            toward genres of films you loved. Haven't seen one? Skip it.
-          </p>
+          <h2 className="text-lg">Series you've seen</h2>
         </div>
         <Button variant="outline" onClick={() => setPage((p) => p + 1)} disabled={deck.isFetching}>
           <RefreshCw className="h-4 w-4" />
@@ -68,7 +64,7 @@ export function TasteTailor({
         {deck.isLoading &&
           Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="w-56 shrink-0">
-              <div className="aspect-[2/3] animate-pulse rounded-xl bg-secondary" />
+              <div className="aspect-[2/3] animate-pulse bg-secondary" />
             </div>
           ))}
         {cards.map((c) => (
@@ -86,7 +82,7 @@ export function TasteTailor({
             <p className="mt-2 line-clamp-1 text-sm font-semibold" title={c.title}>
               {c.title}
             </p>
-            <p className="text-sm text-muted-foreground">{c.year}</p>
+            <p className="figure text-sm">{c.year}</p>
             <StarRating
               size="sm"
               className="mt-1"
@@ -96,16 +92,14 @@ export function TasteTailor({
             />
             <button
               onClick={() => setHidden((h) => new Set(h).add(c.id))}
-              className="mt-1 flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              className="mt-1 flex min-h-11 items-center gap-1 text-sm text-foreground hover:underline"
             >
               <EyeOff className="h-3 w-3" /> Haven't seen
             </button>
           </div>
         ))}
         {!deck.isLoading && cards.length === 0 && !deck.data?.error && (
-          <p className="text-sm text-muted-foreground">
-            All rated — tap "More series" for another batch.
-          </p>
+          <p className="text-base">All rated. More series loads another batch.</p>
         )}
       </div>
     </div>

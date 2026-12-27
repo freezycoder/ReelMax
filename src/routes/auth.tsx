@@ -79,20 +79,17 @@ function AuthPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-16">
       <Link to="/" className="mb-10 flex min-h-11 items-center gap-2.5">
-        <img src={logoUrl} alt="Reelmax logo" className="h-9 w-9 rounded-md object-contain" />
+        <img src={logoUrl} alt="Reelmax logo" className="h-8 w-8 object-contain" />
         <span className="font-display text-2xl">Reelmax</span>
       </Link>
 
       <h1 className="text-4xl">{mode === "signin" ? "Sign in" : "Create an account"}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Save films to your watchlist and keep your picks personal.
-      </p>
 
       <Button variant="outline" className="mt-8 w-full" onClick={google}>
         Continue with Google
       </Button>
 
-      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+      <div className="my-6 flex items-center gap-3 text-base text-foreground">
         <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
       </div>
 
@@ -136,7 +133,7 @@ function AuthPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-sm text-muted-foreground">
+      <p className="mt-6 text-base text-foreground">
         {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
         <button
           className="min-h-11 font-medium text-primary hover:underline"

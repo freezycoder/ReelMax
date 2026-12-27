@@ -140,22 +140,10 @@ function ForYou() {
     <>
       <SiteHeader />
       <main className="page-shell">
-        <header className="max-w-2xl">
-          <p className="text-sm font-medium text-primary">History mode</p>
-          <h1 className="mt-2 text-4xl leading-none md:text-5xl">From your history</h1>
-          <p className="mt-4 text-base text-muted-foreground">
-            No mood picking. Reelmax reads your Letterboxd import and your stars, then fits the time
-            you have.
-          </p>
-        </header>
+        <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">From your history</h1>
 
         <section className="mt-10">
-          <div className="flex items-center gap-3">
-            <Clock className="h-5 w-5 text-primary" />
-            <h2 className="font-sans text-lg font-semibold tracking-normal">
-              How long have you got?
-            </h2>
-          </div>
+          <h2 className="text-lg">Runtime</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {TIME_OPTIONS.map((t) => (
               <button
@@ -171,17 +159,15 @@ function ForYou() {
         </section>
 
         <section className="mt-10">
-          <h2 className="font-sans text-lg font-semibold tracking-normal">Your taste profile</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {rows.length} film{rows.length === 1 ? "" : "s"} in your history
+          <h2 className="text-lg">Taste</h2>
+          <p className="figure mt-2 text-sm">
+            {rows.length} film{rows.length === 1 ? "" : "s"}
             {imported > 0 ? ` · ${imported} imported` : ""} · {taste.rated} rated
           </p>
           {topGenres.length > 0 ? (
             <p className="mt-3 text-sm text-foreground">{topGenres.join(" · ")}</p>
           ) : (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Not enough stars yet to read your genres.
-            </p>
+            <p className="mt-3 text-base">Not enough stars yet to read your genres.</p>
           )}
           <Button asChild variant="outline" className="mt-4">
             <Link to="/import">Import Letterboxd data</Link>
@@ -240,12 +226,12 @@ function ForYou() {
             {mutation.isPending ? "Reading your history…" : "Recommend from my history"}
           </Button>
           {!enoughHistory && (
-            <p className="text-sm text-muted-foreground">
-              Rate at least 3 films (or{" "}
-              <Link to="/import" className="text-primary hover:underline">
-                import your Letterboxd ratings
+            <p className="text-base">
+              Rate at least 3 films, or{" "}
+              <Link to="/import" className="underline">
+                import Letterboxd ratings
               </Link>
-              ) so there's a taste to read.
+              .
             </p>
           )}
         </div>
@@ -271,8 +257,8 @@ function ForYou() {
 
           {!mutation.isPending && results.length > 0 && (
             <section className="mt-4">
-              <h2 className="text-3xl">Because of what you've watched</h2>
-              <div className="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+              <h2 className="text-[2rem] md:text-[2.75rem]">Programme</h2>
+              <div className="mt-2">
                 {results.map((movie, i) => (
                   <MovieCard
                     key={movie.id}

@@ -94,10 +94,7 @@ function WatchlistPage() {
     <>
       <SiteHeader />
       <main className="page-shell">
-        <h1 className="text-4xl md:text-5xl">Your watchlist</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Films you saved, kept to your account across devices.
-        </p>
+        <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">Watchlist</h1>
 
         {isLoading && (
           <div className="mt-10">
@@ -130,10 +127,13 @@ function WatchlistPage() {
           />
         )}
 
-        <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8">
           {data?.map((row) => (
-            <article key={row.id} className="flex flex-col">
-              <div className="poster-frame relative aspect-[2/3] w-full">
+            <article
+              key={row.id}
+              className="grid grid-cols-[5.5rem_1fr] gap-4 border-t border-border py-5 sm:grid-cols-[7.5rem_1fr]"
+            >
+              <div className="poster-frame relative aspect-[2/3]">
                 {row.poster ? (
                   <img
                     src={row.poster}
@@ -142,30 +142,31 @@ function WatchlistPage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-muted-foreground">
+                  <div className="flex h-full items-center justify-center">
                     <Clapperboard className="h-6 w-6" />
                   </div>
                 )}
               </div>
-              <div className="flex min-w-0 flex-1 flex-col">
+              <div className="min-w-0">
                 <h2
                   className={cn(
-                    "mt-4 font-display text-2xl leading-snug",
+                    "font-display text-[1.85rem] leading-[0.95] sm:text-[2.35rem]",
                     row.watched && "line-through opacity-70",
                   )}
                 >
-                  {row.title} <span className="text-sm text-muted-foreground">{row.year}</span>
+                  {row.title}
                 </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
+                <p className="figure mt-2 text-[0.8rem] leading-snug sm:text-sm">
                   {[
-                    row.match_score != null ? `${row.match_score}% match` : null,
+                    row.year,
+                    row.match_score != null ? `${row.match_score}%` : null,
                     row.imdb ? `IMDb ${row.imdb}` : null,
                     row.rotten_tomatoes ? `RT ${row.rotten_tomatoes}` : null,
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join("  ·  ")}
                 </p>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2">
                   <StarRating
                     size="sm"
                     value={myRatings.get(row.movie_id) ?? null}
@@ -183,10 +184,8 @@ function WatchlistPage() {
                     }
                   />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {ratingLabel(myRatings.get(row.movie_id) ?? null) ?? "Rate it"}
-                </p>
-                <div className="mt-auto flex gap-2 pt-3">
+                <p className="text-base">{ratingLabel(myRatings.get(row.movie_id) ?? null)}</p>
+                <div className="mt-2 flex gap-2">
                   <Button
                     size="sm"
                     variant={row.watched ? "default" : "outline"}

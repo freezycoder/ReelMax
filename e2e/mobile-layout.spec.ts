@@ -50,7 +50,7 @@ test.describe("375px layout", () => {
   test("finding films shows a shortlist without a covering sticky bar", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByTestId("primary-cta").click();
-    await expect(page.getByRole("heading", { name: "Tonight's shortlist" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Programme" })).toBeVisible({
       timeout: 15_000,
     });
 

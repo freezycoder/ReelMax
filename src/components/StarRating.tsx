@@ -34,8 +34,8 @@ export function StarRating({
               onChange(value === n ? null : n);
             }}
             className={cn(
-              "flex h-11 w-11 items-center justify-center rounded-md disabled:opacity-50",
-              active ? "text-primary" : "text-muted-foreground hover:text-primary",
+              "flex h-11 w-11 items-center justify-center disabled:opacity-50",
+              active ? "text-primary" : "text-foreground hover:text-accent",
             )}
           >
             <Star className={cn(dim, active && "fill-current")} />

@@ -2,14 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Clock, Film } from "lucide-react";
+import { ChevronDown, Film } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { IntensitySlider } from "@/components/IntensitySlider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ratingLabel } from "@/components/StarRating";
 import { MovieCard } from "@/components/MovieCard";
-import { MoodIcon } from "@/components/MoodIcon";
 import { AntiFilterPicker, useAntiFilters } from "@/components/AntiFilters";
 import { EmptyState, ErrorState, PosterSkeletons } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
@@ -81,11 +80,17 @@ function Index() {
       exclude?: number[];
       excludeTags?: string[];
       kind?: MediaKind;
-    }) => recommend({ data: input }),
-    onSuccess: () =>
+      scroll?: boolean;
+    }) => {
+      const { scroll: _scroll, ...data } = input;
+      return recommend({ data });
+    },
+    onSuccess: (_data, variables) => {
+      if (!(variables as { scroll?: boolean }).scroll) return;
       requestAnimationFrame(() =>
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      ),
+      );
+    },
   });
 
   const { user } = useAuth();
@@ -158,13 +163,12 @@ function Index() {
   });
 
   const selectedMood = MOODS.find((m) => m.id === mood);
-  const selectedTime = TIME_OPTIONS.find((t) => t.value === time);
   const level = INTENSITY_LEVELS.find((l) => l.value === intensity) ?? INTENSITY_LEVELS[2]!;
 
   const toggleGenre = (id: number) =>
     setGenres((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
 
-  const run = () => {
+  const run = (scroll = true) => {
     const input = {
       mood: selectedMood?.id ?? null,
       genres,
@@ -174,6 +178,7 @@ function Index() {
       exclude: taste.seen,
       excludeTags: antiTags,
       kind,
+      scroll,
     };
     mutation.mutate(input);
     if (user) {
@@ -186,68 +191,51 @@ function Index() {
     }
   };
 
+  useEffect(() => {
+    run(false);
+    // Load tonight's default programme once so home is not an empty form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <>
       <SiteHeader />
       <main className="page-shell" data-testid="page-main">
-        <header className="max-w-2xl">
-          <p className="text-sm font-medium text-primary">Tonight's pick</p>
-          <h1 className="mt-2 text-4xl leading-none md:text-5xl">A film that fits the evening</h1>
-          <p className="mt-4 max-w-xl text-base text-muted-foreground">
-            Choose a mood and get a shortlist. Runtime, intensity and genre stay out of the way
-            until you want them.
-          </p>
-        </header>
+        <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">Tonight</h1>
 
-        <section className="mt-10" aria-labelledby="mood-heading">
-          <h2 id="mood-heading" className="font-sans text-lg font-semibold tracking-normal">
-            How are you feeling?
-          </h2>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <section className="mt-8" aria-label="Mood">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 border-y border-border py-1">
             {MOODS.map((m) => (
               <button
                 key={m.id}
                 onClick={() => setMood(m.id === mood ? null : m.id)}
                 aria-pressed={mood === m.id}
-                className={cn(
-                  "flex min-h-11 flex-col items-start gap-2 rounded-lg border border-border px-3 py-3 text-left",
-                  mood === m.id
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "hover:border-primary/70",
-                )}
+                className={cn("chip", mood === m.id && "chip-active")}
               >
-                <MoodIcon name={m.icon} className="h-5 w-5" />
-                <span className="text-sm font-semibold">{m.label}</span>
-                <span
-                  className={cn(
-                    "text-xs",
-                    mood === m.id ? "text-primary-foreground/80" : "text-muted-foreground",
-                  )}
-                >
-                  {m.blurb}
-                </span>
+                {m.label}
               </button>
             ))}
           </div>
         </section>
 
         <div
-          className="mt-8 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           data-testid="primary-cta-bar"
         >
-          <p className="text-sm text-muted-foreground">
-            <span className="text-foreground">
-              {selectedMood ? selectedMood.label : "Any mood"}
-            </span>
-            {" · "}
-            {genres.length ? `${genres.length} genre${genres.length > 1 ? "s" : ""}` : "Any genre"}
-            {" · "}
-            {selectedTime?.label}
-            {selectedMood ? ` · Mood ${level.label.toLowerCase()}` : ""}
-          </p>
+          <button
+            type="button"
+            className="flex min-h-11 items-center gap-2 text-base"
+            aria-expanded={fineTuneOpen}
+            onClick={() => setFineTuneOpen((open) => !open)}
+          >
+            Fine-tune
+            <ChevronDown
+              className={cn("h-4 w-4 transition-transform", fineTuneOpen && "rotate-180")}
+            />
+          </button>
           <Button
             size="lg"
-            onClick={run}
+            onClick={() => run(true)}
             disabled={mutation.isPending}
             data-testid="primary-cta"
             className="w-full sm:w-auto"
@@ -256,149 +244,104 @@ function Index() {
           </Button>
         </div>
 
-        <div className="mt-6">
-          <button
-            type="button"
-            className="flex min-h-11 items-center gap-2 text-sm font-medium text-foreground"
-            aria-expanded={fineTuneOpen}
-            onClick={() => setFineTuneOpen((open) => !open)}
-          >
-            Fine-tune intensity, type, runtime and filters
-            <ChevronDown
-              className={cn("h-4 w-4 transition-transform", fineTuneOpen && "rotate-180")}
-            />
-          </button>
+        {fineTuneOpen && (
+          <div className="mt-6 space-y-8 border-t border-border pt-6">
+            <section>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <label htmlFor="intensity" className="text-lg">
+                  Intensity
+                </label>
+                <span className="figure text-sm">{level.label}</span>
+              </div>
+              <IntensitySlider
+                className="mt-4"
+                min={1}
+                max={5}
+                value={intensity}
+                onChange={(v) => setIntensity(v)}
+                aria-label="Mood intensity"
+                disabled={!mood}
+              />
+              <div className="mt-2 grid grid-cols-5 gap-1">
+                {INTENSITY_LEVELS.map((l) => (
+                  <button
+                    key={l.value}
+                    type="button"
+                    disabled={!mood}
+                    onClick={() => setIntensity(l.value)}
+                    aria-pressed={intensity === l.value}
+                    className={cn(
+                      "min-h-11 text-sm disabled:opacity-40",
+                      intensity === l.value ? "font-semibold text-accent" : "text-foreground",
+                    )}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          {fineTuneOpen && (
-            <div className="mt-6 space-y-8">
-              <section>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <label htmlFor="intensity" className="text-sm font-semibold">
-                    How much should the mood steer things?
-                  </label>
-                  <span className="text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{level.label}</span>
-                    {" · "}
-                    {level.hint}
-                  </span>
-                </div>
-                <IntensitySlider
-                  className="mt-4"
-                  min={1}
-                  max={5}
-                  value={intensity}
-                  onChange={(v) => setIntensity(v)}
-                  aria-label="Mood intensity"
-                  disabled={!mood}
-                />
-                <div className="mt-2 grid grid-cols-5 gap-1">
-                  {INTENSITY_LEVELS.map((l) => (
-                    <button
-                      key={l.value}
-                      type="button"
-                      disabled={!mood}
-                      onClick={() => setIntensity(l.value)}
-                      aria-pressed={intensity === l.value}
-                      className={cn(
-                        "min-h-11 rounded-md text-xs disabled:opacity-40",
-                        intensity === l.value
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-                {!mood && (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Pick a mood above to use intensity.
-                  </p>
-                )}
-              </section>
+            <section>
+              <h2 className="text-lg">Format</h2>
+              <div className="mt-2 flex flex-wrap gap-5" role="group" aria-label="Films or series">
+                {MEDIA_KINDS.map((k) => (
+                  <button
+                    key={k.value}
+                    onClick={() => setKind(k.value)}
+                    aria-pressed={kind === k.value}
+                    className={cn("chip", kind === k.value && "chip-active")}
+                  >
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-              <section>
-                <h2 className="font-sans text-base font-semibold tracking-normal">
-                  Films, series, or both
-                </h2>
-                <div
-                  className="mt-3 flex flex-wrap gap-2"
-                  role="group"
-                  aria-label="Films or series"
-                >
-                  {MEDIA_KINDS.map((k) => (
-                    <button
-                      key={k.value}
-                      onClick={() => setKind(k.value)}
-                      aria-pressed={kind === k.value}
-                      className={cn("chip", kind === k.value && "chip-active")}
-                    >
-                      {k.label}
-                    </button>
-                  ))}
-                </div>
-              </section>
+            <section>
+              <h2 className="text-lg">Runtime</h2>
+              <div className="mt-2 flex flex-wrap gap-5">
+                {TIME_OPTIONS.map((t) => (
+                  <button
+                    key={t.value}
+                    onClick={() => setTime(t.value)}
+                    aria-pressed={time === t.value}
+                    className={cn("chip", time === t.value && "chip-active")}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-              <section>
-                <h2 className="font-sans text-base font-semibold tracking-normal">
-                  How long have you got?
-                </h2>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {TIME_OPTIONS.map((t) => (
-                    <button
-                      key={t.value}
-                      onClick={() => setTime(t.value)}
-                      aria-pressed={time === t.value}
-                      className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-lg border border-border px-4 py-3 text-left",
-                        time === t.value && "border-primary bg-secondary",
-                      )}
-                    >
-                      <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <span>
-                        <span className="block text-sm font-semibold">{t.label}</span>
-                        <span className="block text-sm text-muted-foreground">{t.hint}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
+            <section>
+              <h2 className="text-lg">Genre</h2>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                {GENRES.map((g) => (
+                  <button
+                    key={g.id}
+                    onClick={() => toggleGenre(g.id)}
+                    aria-pressed={genres.includes(g.id)}
+                    className={cn("chip", genres.includes(g.id) && "chip-active")}
+                  >
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-              <section>
-                <h2 className="font-sans text-base font-semibold tracking-normal">
-                  Any genre in mind?
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Optional. Mood already steers the list.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {GENRES.map((g) => (
-                    <button
-                      key={g.id}
-                      onClick={() => toggleGenre(g.id)}
-                      aria-pressed={genres.includes(g.id)}
-                      className={cn("chip", genres.includes(g.id) && "chip-active")}
-                    >
-                      {g.name}
-                    </button>
-                  ))}
-                </div>
-              </section>
+            <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
+          </div>
+        )}
 
-              <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
-            </div>
-          )}
-        </div>
-
-        <section ref={resultsRef} className="mt-14 scroll-mt-24" data-testid="results">
-          {mutation.isPending && <PosterSkeletons />}
+        <section ref={resultsRef} className="mt-10 scroll-mt-24" data-testid="results">
+          {mutation.isPending && !mutation.data && <PosterSkeletons />}
 
           {mutation.isError && (
             <ErrorState
               title="Couldn't load films"
-              body="Something went wrong finding films. Try again in a moment."
+              body="Try again in a moment."
               action={
-                <Button variant="outline" onClick={run}>
+                <Button variant="outline" onClick={() => run(true)}>
                   Try again
                 </Button>
               }
@@ -411,13 +354,12 @@ function Index() {
 
           {mutation.data?.results && mutation.data.results.length > 0 && (
             <>
-              <h2 className="text-3xl md:text-4xl">Tonight's shortlist</h2>
-              <div className="mt-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-                {mutation.data.results.map((movie, i) => (
+              <h2 className="text-[2rem] md:text-[2.75rem]">Programme</h2>
+              <div className="mt-2">
+                {mutation.data.results.map((movie) => (
                   <MovieCard
                     key={movie.id}
                     movie={movie}
-                    index={i}
                     signedIn={!!user}
                     saved={savedIds.has(movie.id)}
                     onSave={() => saveToggle.mutate(movie)}
@@ -430,19 +372,7 @@ function Index() {
           )}
 
           {mutation.data?.results?.length === 0 && !mutation.data.error && (
-            <EmptyState
-              icon={Film}
-              title="No films matched"
-              body="Try loosening the genre or the time limit."
-            />
-          )}
-
-          {!mutation.data && !mutation.isPending && !mutation.isError && (
-            <EmptyState
-              icon={Film}
-              title="Your shortlist lands here"
-              body="Pick a mood if you like, then find films. Defaults already cover a standard evening."
-            />
+            <EmptyState icon={Film} title="No films matched" body="Loosen genre or runtime." />
           )}
         </section>
       </main>

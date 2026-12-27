@@ -154,13 +154,9 @@ function ImportPage() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="page-shell max-w-4xl">
-        <p className="text-sm font-medium text-primary">Your history</p>
-        <h1 className="mt-2 text-4xl">Import from Letterboxd</h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Export your data from Letterboxd (Settings → Data → Export your data), then drop
-          <span className="text-foreground"> watched.csv</span> or
-          <span className="text-foreground"> ratings.csv</span> here. Reelmax learns which genres
-          you rate highly and stops recommending films you've already seen.
+        <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">Import</h1>
+        <p className="mt-4 max-w-2xl text-lg">
+          Letterboxd → Settings → Data → Export. Drop watched.csv or ratings.csv.
         </p>
 
         <section className="mt-8">
@@ -182,24 +178,22 @@ function ImportPage() {
               const f = e.dataTransfer.files?.[0];
               if (f) void onFile(f);
             }}
-            className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-border px-6 py-10"
+            className="flex flex-col items-start gap-3 border border-dashed border-border px-6 py-10"
           >
             <FileUp className="h-6 w-6 text-primary" />
-            <p className="text-sm text-muted-foreground">
-              Drag your CSV here, or pick a file from your computer
-            </p>
+            <p className="text-base">Drag a CSV here, or choose a file.</p>
             <Button variant="outline" onClick={() => inputRef.current?.click()}>
               <Upload className="h-4 w-4" /> Choose CSV
             </Button>
             {fileName && (
-              <p className="text-sm text-muted-foreground">
-                {fileName} — {entries.length} films, {withRatings} with a rating
+              <p className="figure text-sm">
+                {fileName} · {entries.length} films · {withRatings} rated
               </p>
             )}
             {columns && (
-              <p className="text-sm text-muted-foreground">
-                Title: {columns.title >= 0 ? "found" : "missing"} · Year:{" "}
-                {columns.year >= 0 ? "found" : "missing"} · Rating:{" "}
+              <p className="figure text-sm">
+                Title {columns.title >= 0 ? "found" : "missing"} · Year{" "}
+                {columns.year >= 0 ? "found" : "missing"} · Rating{" "}
                 {columns.rating >= 0 ? "found" : "missing"}
               </p>
             )}
@@ -222,7 +216,7 @@ function ImportPage() {
 
           {entries.length > 0 && (
             <div className="mt-6 space-y-4">
-              <ul className="space-y-1 text-sm text-muted-foreground">
+              <ul className="space-y-1 text-base">
                 {entries.slice(0, 12).map((e) => (
                   <li key={`${e.title}-${e.year}`}>
                     {e.title}
@@ -234,10 +228,10 @@ function ImportPage() {
               </ul>
               {runImport.isPending && (
                 <div>
-                  <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                  <div className="h-2 overflow-hidden bg-secondary">
                     <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
                   </div>
-                  <p className="mt-2 text-sm text-muted-foreground">Matching titles… {progress}%</p>
+                  <p className="figure mt-2 text-sm">Matching titles… {progress}%</p>
                 </div>
               )}
               {runImport.isError && (
@@ -260,10 +254,9 @@ function ImportPage() {
 
         <section className="mt-12 grid gap-10 sm:grid-cols-2">
           <div>
-            <h2 className="font-sans text-lg font-semibold tracking-normal">Your taste profile</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {imported.length} films from Letterboxd · {taste.rated} rated · {taste.seen.length}{" "}
-              excluded from recommendations
+            <h2 className="text-2xl">Taste</h2>
+            <p className="figure mt-1 text-sm">
+              {imported.length} imported · {taste.rated} rated · {taste.seen.length} seen
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {topGenres.length ? (
@@ -293,14 +286,8 @@ function ImportPage() {
           </div>
 
           <div>
-            <h2 className="font-sans text-lg font-semibold tracking-normal">What happens next</h2>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li>Every imported film is marked as watched and never recommended again.</li>
-              <li>Star ratings feed the same taste engine as ratings made in the app.</li>
-              <li>Mood, genre and time filters still lead. Your history just refines them.</li>
-            </ul>
             <Button asChild className="mt-5">
-              <Link to="/">Get recommendations</Link>
+              <Link to="/">Find films</Link>
             </Button>
           </div>
         </section>
@@ -310,7 +297,7 @@ function ImportPage() {
             <h2 className="font-sans text-lg font-semibold tracking-normal">
               Couldn't match {unmatched.length} films
             </h2>
-            <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+            <ul className="mt-3 space-y-1 text-base">
               {unmatched.slice(0, 30).map((u) => (
                 <li key={`${u.title}-${u.year}`}>
                   {u.title}
