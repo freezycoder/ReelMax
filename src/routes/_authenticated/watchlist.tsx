@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { StarRating, ratingLabel } from "@/components/StarRating";
 import { clearRating, fetchRatings, rateMovie } from "@/lib/ratings";
 import { useAuth } from "@/hooks/useAuth";
+import { posterSrc, posterSrcSet } from "@/lib/poster";
 import { fetchWatchlist, removeFromWatchlist, toggleWatched } from "@/lib/watchlist";
 
 export const Route = createFileRoute("/_authenticated/watchlist")({
@@ -131,13 +132,17 @@ function WatchlistPage() {
           {data?.map((row) => (
             <article
               key={row.id}
-              className="grid grid-cols-[5.5rem_1fr] gap-4 border-t border-border py-5 sm:grid-cols-[7.5rem_1fr]"
+              className="grid grid-cols-[7.25rem_1fr] gap-4 border-t border-border py-4 sm:grid-cols-[9.5rem_1fr]"
             >
               <div className="poster-frame relative aspect-[2/3]">
                 {row.poster ? (
                   <img
-                    src={row.poster}
+                    src={posterSrc(row.poster, 342) ?? row.poster}
+                    srcSet={posterSrcSet(row.poster)}
+                    sizes="(max-width: 640px) 7.25rem, 9.5rem"
                     alt={`${row.title} poster`}
+                    width={342}
+                    height={513}
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
@@ -156,15 +161,15 @@ function WatchlistPage() {
                 >
                   {row.title}
                 </h2>
-                <p className="figure mt-2 text-[0.8rem] leading-snug sm:text-sm">
+                <p className="figure mt-2 text-sm">
                   {[
                     row.year,
-                    row.match_score != null ? `${row.match_score}%` : null,
+                    row.match_score != null ? `${row.match_score}% match` : null,
                     row.imdb ? `IMDb ${row.imdb}` : null,
                     row.rotten_tomatoes ? `RT ${row.rotten_tomatoes}` : null,
                   ]
                     .filter(Boolean)
-                    .join("  ·  ")}
+                    .join("   ")}
                 </p>
                 <div className="mt-2">
                   <StarRating

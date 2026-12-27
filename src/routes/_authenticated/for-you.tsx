@@ -7,7 +7,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
-import { MovieCard } from "@/components/MovieCard";
+import { ProgrammeList } from "@/components/ProgrammeList";
+import { storeProgramme } from "@/lib/programme-cache";
 import { AntiFilterPicker, useAntiFilters } from "@/components/AntiFilters";
 import { TasteTailor } from "@/components/TasteTailor";
 import { ratingLabel } from "@/components/StarRating";
@@ -97,10 +98,12 @@ function ForYou() {
           kind,
         },
       }),
-    onSuccess: () =>
+    onSuccess: (data) => {
+      if (data.results?.length) storeProgramme(data.results);
       requestAnimationFrame(() =>
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      ),
+      );
+    },
   });
 
   const rate = useMutation({
@@ -259,18 +262,15 @@ function ForYou() {
             <section className="mt-4">
               <h2 className="text-[2rem] md:text-[2.75rem]">Programme</h2>
               <div className="mt-2">
-                {results.map((movie, i) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    index={i}
-                    signedIn={!!user}
-                    saved={savedIds.has(movie.id)}
-                    onSave={() => saveToggle.mutate(movie)}
-                    myRating={myRatings.get(movie.id)?.rating ?? null}
-                    onRate={(rating) => rate.mutate({ movie, rating })}
-                  />
-                ))}
+                <ProgrammeList
+                  results={results}
+                  signedIn={!!user}
+                  savedIds={savedIds}
+                  ratings={new Map([...myRatings].map(([id, row]) => [id, row.rating]))}
+                  reveal={false}
+                  onSave={(movie) => saveToggle.mutate(movie)}
+                  onRate={(movie, rating) => rate.mutate({ movie, rating })}
+                />
               </div>
             </section>
           )}

@@ -1,19 +1,16 @@
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, Clapperboard } from "lucide-react";
-
-import { StarRating, ratingLabel } from "@/components/StarRating";
+import * as m from "motion/react-m";
+import { FilmActions } from "@/components/FilmActions";
+import { ScoreLine } from "@/components/FilmMeta";
+import { PosterImage } from "@/components/PosterImage";
 import { cn } from "@/lib/utils";
 import type { Recommendation } from "@/lib/moods";
 
-function runtimeLabel(movie: Recommendation) {
-  if (!movie.runtime) return null;
-  if (movie.mediaType === "tv") return `${movie.runtime}m/ep`;
-  return `${movie.runtime}m`;
-}
-
 export function MovieCard({
   movie,
+  featured = false,
+  revealIndex,
+  layoutKey,
   signedIn,
   saved,
   onSave,
@@ -21,7 +18,9 @@ export function MovieCard({
   onRate,
 }: {
   movie: Recommendation;
-  index?: number;
+  featured?: boolean;
+  revealIndex?: number;
+  layoutKey: string;
   signedIn: boolean;
   saved: boolean;
   onSave: () => void;
@@ -29,75 +28,66 @@ export function MovieCard({
   onRate: (rating: number | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const runtime = runtimeLabel(movie);
+  const playReveal = revealIndex != null;
+  const delay = playReveal ? Math.min(revealIndex, 8) * 0.045 : 0;
 
   return (
-    <article className="grid grid-cols-[5.5rem_1fr] gap-4 border-t border-border py-5 sm:grid-cols-[7.5rem_1fr] sm:gap-6">
-      <div className="poster-frame relative aspect-[2/3]">
-        {movie.poster ? (
-          <img
-            src={movie.poster}
-            alt={`${movie.title} poster`}
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-foreground">
-            <Clapperboard className="h-6 w-6" />
-          </div>
-        )}
-      </div>
+    <m.article
+      layout
+      layoutDependency={layoutKey}
+      initial={playReveal ? { opacity: 0, y: 10 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.32,
+        delay,
+        ease: "easeOut",
+        layout: { duration: 0.28, ease: "easeOut" },
+      }}
+      className={cn(
+        "border-t border-border",
+        featured
+          ? "grid grid-cols-[10rem_1fr] gap-4 py-5 md:grid-cols-[minmax(13rem,18rem)_1fr] md:items-start md:gap-10 md:py-6"
+          : "grid grid-cols-[7.25rem_1fr] gap-4 py-4 sm:grid-cols-[9.5rem_1fr] sm:gap-6",
+      )}
+    >
+      <PosterImage
+        src={movie.poster}
+        title={movie.title}
+        filmId={movie.id}
+        priority={featured}
+        sizes={featured ? "(max-width: 768px) 10rem, 18rem" : "(max-width: 640px) 7.25rem, 9.5rem"}
+        {...(featured ? { className: "w-full md:max-w-[18rem]" } : {})}
+      />
 
       <div className="min-w-0">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-[1.85rem] leading-[0.95] sm:text-[2.35rem]">
-            {movie.title}
-          </h3>
-          {signedIn ? (
-            <button
-              onClick={onSave}
-              aria-pressed={saved}
-              aria-label={
-                saved ? `Remove ${movie.title} from watchlist` : `Save ${movie.title} to watchlist`
-              }
-              className={cn(
-                "flex h-11 w-11 shrink-0 items-center justify-center",
-                saved ? "text-accent" : "text-foreground",
-              )}
-            >
-              {saved ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
-            </button>
-          ) : (
-            <Link
-              to="/auth"
-              aria-label="Sign in to save films"
-              className="flex h-11 w-11 shrink-0 items-center justify-center text-foreground"
-            >
-              <Bookmark className="h-5 w-5" />
-            </Link>
+        <h3
+          className={cn(
+            "font-display leading-[0.95]",
+            featured
+              ? "text-[1.85rem] sm:text-[2.35rem] md:text-[3.15rem]"
+              : "text-[1.55rem] sm:text-[2rem]",
           )}
-        </div>
+        >
+          {movie.title}
+        </h3>
 
-        <p className="figure mt-2 text-[0.8rem] leading-snug text-foreground sm:text-sm">
-          {[
-            movie.year,
-            runtime,
-            movie.matchScore != null ? `${movie.matchScore}%` : null,
-            movie.tmdbScore != null ? `TMDB ${movie.tmdbScore}` : null,
-            movie.imdb ? `IMDb ${movie.imdb}` : null,
-            movie.rottenTomatoes ? `RT ${movie.rottenTomatoes}` : null,
-          ]
-            .filter(Boolean)
-            .join("  ·  ")}
-        </p>
+        <ScoreLine movie={movie} />
 
         {movie.genres.length > 0 && (
-          <p className="mt-1 text-base text-foreground">{movie.genres.slice(0, 3).join(", ")}</p>
+          <p className="mt-2 text-base text-foreground">{movie.genres.slice(0, 3).join(", ")}</p>
         )}
 
-        <p className={cn("mt-3 max-w-2xl text-base", !open && "line-clamp-2")}>{movie.overview}</p>
+        <p
+          className={cn(
+            "mt-3 max-w-2xl text-base",
+            !open && (featured ? "line-clamp-3" : "line-clamp-2"),
+          )}
+        >
+          {movie.overview}
+        </p>
         {movie.overview.length > 140 && (
           <button
+            type="button"
             onClick={() => setOpen((o) => !o)}
             className="mt-1 min-h-11 text-base underline-offset-4 hover:underline"
           >
@@ -105,33 +95,15 @@ export function MovieCard({
           </button>
         )}
 
-        <div className="mt-2">
-          {signedIn ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <StarRating value={myRating} onChange={onRate} size="sm" />
-              {myRating ? <span className="text-base">{ratingLabel(myRating)}</span> : null}
-            </div>
-          ) : (
-            <Link
-              to="/auth"
-              className="inline-flex min-h-11 items-center text-base hover:underline"
-            >
-              Sign in to rate
-            </Link>
-          )}
-        </div>
-
-        {movie.imdbId && (
-          <a
-            href={`https://www.imdb.com/title/${movie.imdbId}/`}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex min-h-11 items-center text-base hover:underline"
-          >
-            IMDb
-          </a>
-        )}
+        <FilmActions
+          movie={movie}
+          signedIn={signedIn}
+          saved={saved}
+          onSave={onSave}
+          myRating={myRating}
+          onRate={onRate}
+        />
       </div>
-    </article>
+    </m.article>
   );
 }

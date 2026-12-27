@@ -33,7 +33,7 @@ export function SiteHeader() {
             {!loading && !user && (
               <Link
                 to="/auth"
-                className="inline-flex min-h-11 items-center px-1 text-base hover:underline"
+                className="inline-flex min-h-11 items-center border border-foreground px-3 text-base hover:bg-secondary"
               >
                 Sign in
               </Link>

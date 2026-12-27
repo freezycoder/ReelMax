@@ -69,4 +69,23 @@ test.describe("375px layout", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(overflow).toBeLessThanOrEqual(376);
   });
+
+  test("reduced motion still shows the programme", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Programme" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("heading", { name: "The Grand Budapest Hotel" })).toBeVisible();
+    await expect(page.locator("img[alt$='poster']").first()).toBeVisible();
+
+    const hidden = await page.evaluate(() => {
+      const nodes = [...document.querySelectorAll("[data-testid='results'] *")];
+      return nodes.some((node) => {
+        const style = getComputedStyle(node);
+        return style.opacity === "0" || style.visibility === "hidden";
+      });
+    });
+    expect(hidden).toBe(false);
+  });
 });

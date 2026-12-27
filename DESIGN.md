@@ -84,7 +84,7 @@ Do not mix a second display face into a headline. Do not set body in a geometric
 
 Home opens on **Tonight**, a mood word-row, Fine-tune, Find films, then the programme of posters. No eyebrow, no hero subtitle, no empty “lands here” panel.
 
-Results, watchlist and for-you use the same listing row: poster left, title large, figures underneath.
+Home features tonight’s top film with a large poster and a large title. The rest of the programme is a tighter listing. Results, watchlist and for-you use a larger poster column than a thumbnail.
 
 ## Elevation & Depth
 
@@ -96,7 +96,7 @@ Corners are square. Posters are unrounded.
 
 ## Motion & Micro-interaction
 
-No entrance choreography. Loading uses listing-row skeletons.
+Motion is purposeful: a short staggered programme reveal, layout animation when the listing changes, a sliding mood underline, poster hover scale ≤1.03, bookmark fill, and a quick route fade. Animate transform and opacity only. Respect `prefers-reduced-motion`: keep opacity, drop movement. No parallax, looping, or bounce.
 
 ## Voice & Content Strategy
 
@@ -106,10 +106,12 @@ Keep functional labels: Sign in, Find films, Fine-tune, Import. Drop mood captio
 
 ## Components
 
-- **Mood row:** text buttons, 44px, accent underline when selected.
+- **Mood row:** radio group, 44px, sliding accent underline when selected.
 - **Find films:** ink button, one primary action.
-- **Listing row:** poster + title + mono figures.
-- **Theme toggle:** Light / Dark text button in the header.
+- **Feature film:** large poster, large title, match meter, grouped actions.
+- **Listing row:** larger poster + title + labelled scores + action row.
+- **Theme toggle:** moon/sun icon with an accessible label.
+- **Sign in:** quiet bordered action in the header.
 
 ## Do's and Don'ts
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 
 import { applyTheme, resolveTheme, storeTheme, type ThemeChoice } from "@/lib/theme";
 
@@ -17,14 +18,16 @@ export function ThemeToggle() {
     storeTheme(next);
   };
 
+  const dark = theme === "dark";
+
   return (
     <button
       type="button"
       onClick={toggle}
-      className="inline-flex min-h-11 items-center px-2 text-base text-foreground underline-offset-4 hover:underline"
-      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      className="inline-flex h-11 w-11 items-center justify-center text-foreground"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
     >
-      {theme === "dark" ? "Light" : "Dark"}
+      {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
     </button>
   );
 }

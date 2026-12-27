@@ -3,12 +3,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Film } from "lucide-react";
+import * as m from "motion/react-m";
 
 import { Button } from "@/components/ui/button";
-import { IntensitySlider } from "@/components/IntensitySlider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ratingLabel } from "@/components/StarRating";
-import { MovieCard } from "@/components/MovieCard";
+import { ProgrammeList } from "@/components/ProgrammeList";
+import { MoodRow } from "@/components/MoodRow";
 import { AntiFilterPicker, useAntiFilters } from "@/components/AntiFilters";
 import { EmptyState, ErrorState, PosterSkeletons } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ import {
   savePreferences,
 } from "@/lib/watchlist";
 import { buildTaste, clearRating, fetchRatings, rateMovie } from "@/lib/ratings";
+import { storeProgramme } from "@/lib/programme-cache";
 import {
   GENRES,
   INTENSITY_LEVELS,
@@ -66,6 +68,8 @@ function Index() {
   const [kind, setKind] = useState<MediaKind>("movie");
   const [fineTuneOpen, setFineTuneOpen] = useState(false);
   const { tags: antiTags, toggle: toggleAnti } = useAntiFilters();
+  const revealed = useRef(false);
+  const skipMoodFetch = useRef(true);
 
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
@@ -85,7 +89,8 @@ function Index() {
       const { scroll: _scroll, ...data } = input;
       return recommend({ data });
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables) => {
+      if (data.results?.length) storeProgramme(data.results);
       if (!(variables as { scroll?: boolean }).scroll) return;
       requestAnimationFrame(() =>
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -126,7 +131,7 @@ function Index() {
   });
 
   const taste = buildTaste(ratingsQuery.data ?? []);
-  const myRatings = new Map((ratingsQuery.data ?? []).map((r) => [r.movie_id, r]));
+  const myRatings = new Map((ratingsQuery.data ?? []).map((r) => [r.movie_id, r.rating]));
 
   const rate = useMutation({
     mutationFn: async (v: { movie: Recommendation; rating: number | null }) => {
@@ -168,9 +173,9 @@ function Index() {
   const toggleGenre = (id: number) =>
     setGenres((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
 
-  const run = (scroll = true) => {
+  const run = (scroll = true, nextMood = selectedMood?.id ?? null) => {
     const input = {
-      mood: selectedMood?.id ?? null,
+      mood: nextMood,
       genres,
       maxRuntime: time,
       intensity,
@@ -197,25 +202,35 @@ function Index() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (skipMoodFetch.current) {
+      skipMoodFetch.current = false;
+      return;
+    }
+    run(false, mood);
+    // Refresh the programme when the mood radio changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mood]);
+
+  const results = mutation.data?.results ?? [];
+  const showReveal = !revealed.current && results.length > 0;
+  useEffect(() => {
+    if (results.length > 0) revealed.current = true;
+  }, [results.length]);
+
   return (
     <>
       <SiteHeader />
       <main className="page-shell" data-testid="page-main">
         <h1 className="text-[2.75rem] leading-none md:text-[4.25rem]">Tonight</h1>
 
-        <section className="mt-8" aria-label="Mood">
-          <div className="flex flex-wrap gap-x-5 gap-y-1 border-y border-border py-1">
-            {MOODS.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => setMood(m.id === mood ? null : m.id)}
-                aria-pressed={mood === m.id}
-                className={cn("chip", mood === m.id && "chip-active")}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+        <section className="mt-8">
+          <MoodRow
+            mood={mood}
+            onChange={(next) => {
+              setMood(next);
+            }}
+          />
         </section>
 
         <div
@@ -230,7 +245,10 @@ function Index() {
           >
             Fine-tune
             <ChevronDown
-              className={cn("h-4 w-4 transition-transform", fineTuneOpen && "rotate-180")}
+              className={cn(
+                "h-4 w-4 transition-transform duration-200 motion-reduce:transition-none",
+                fineTuneOpen && "rotate-180",
+              )}
             />
           </button>
           <Button
@@ -245,24 +263,17 @@ function Index() {
         </div>
 
         {fineTuneOpen && (
-          <div className="mt-6 space-y-8 border-t border-border pt-6">
-            <section>
+          <div className="relative z-10 mt-6 border-t border-border bg-background">
+            <section className="border-b border-border py-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <label htmlFor="intensity" className="text-lg">
-                  Intensity
-                </label>
+                <h2 className="text-lg">Intensity</h2>
                 <span className="figure text-sm">{level.label}</span>
               </div>
-              <IntensitySlider
-                className="mt-4"
-                min={1}
-                max={5}
-                value={intensity}
-                onChange={(v) => setIntensity(v)}
+              <div
+                className="mt-3 grid grid-cols-2 gap-px bg-border sm:grid-cols-5"
+                role="group"
                 aria-label="Mood intensity"
-                disabled={!mood}
-              />
-              <div className="mt-2 grid grid-cols-5 gap-1">
+              >
                 {INTENSITY_LEVELS.map((l) => (
                   <button
                     key={l.value}
@@ -271,8 +282,10 @@ function Index() {
                     onClick={() => setIntensity(l.value)}
                     aria-pressed={intensity === l.value}
                     className={cn(
-                      "min-h-11 text-sm disabled:opacity-40",
-                      intensity === l.value ? "font-semibold text-accent" : "text-foreground",
+                      "min-h-11 bg-background px-2 text-sm disabled:opacity-40",
+                      intensity === l.value
+                        ? "font-semibold text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]"
+                        : "text-foreground",
                     )}
                   >
                     {l.label}
@@ -281,15 +294,24 @@ function Index() {
               </div>
             </section>
 
-            <section>
+            <section className="border-b border-border py-5">
               <h2 className="text-lg">Format</h2>
-              <div className="mt-2 flex flex-wrap gap-5" role="group" aria-label="Films or series">
+              <div
+                className="mt-3 grid grid-cols-3 gap-px bg-border"
+                role="group"
+                aria-label="Films or series"
+              >
                 {MEDIA_KINDS.map((k) => (
                   <button
                     key={k.value}
                     onClick={() => setKind(k.value)}
                     aria-pressed={kind === k.value}
-                    className={cn("chip", kind === k.value && "chip-active")}
+                    className={cn(
+                      "min-h-11 bg-background text-base",
+                      kind === k.value
+                        ? "font-semibold text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]"
+                        : "text-foreground",
+                    )}
                   >
                     {k.label}
                   </button>
@@ -297,15 +319,20 @@ function Index() {
               </div>
             </section>
 
-            <section>
+            <section className="border-b border-border py-5">
               <h2 className="text-lg">Runtime</h2>
-              <div className="mt-2 flex flex-wrap gap-5">
+              <div className="mt-3 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
                 {TIME_OPTIONS.map((t) => (
                   <button
                     key={t.value}
                     onClick={() => setTime(t.value)}
                     aria-pressed={time === t.value}
-                    className={cn("chip", time === t.value && "chip-active")}
+                    className={cn(
+                      "min-h-11 bg-background px-2 text-base",
+                      time === t.value
+                        ? "font-semibold text-accent shadow-[inset_0_-2px_0_0_var(--color-accent)]"
+                        : "text-foreground",
+                    )}
                   >
                     {t.label}
                   </button>
@@ -313,7 +340,7 @@ function Index() {
               </div>
             </section>
 
-            <section>
+            <section className="border-b border-border py-5">
               <h2 className="text-lg">Genre</h2>
               <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                 {GENRES.map((g) => (
@@ -329,12 +356,14 @@ function Index() {
               </div>
             </section>
 
-            <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
+            <div className="py-5">
+              <AntiFilterPicker tags={antiTags} onToggle={toggleAnti} />
+            </div>
           </div>
         )}
 
         <section ref={resultsRef} className="mt-10 scroll-mt-24" data-testid="results">
-          {mutation.isPending && !mutation.data && <PosterSkeletons />}
+          {mutation.isPending && results.length === 0 && <PosterSkeletons />}
 
           {mutation.isError && (
             <ErrorState
@@ -352,22 +381,24 @@ function Index() {
             <ErrorState title="Movie data unavailable" body={mutation.data.error} />
           )}
 
-          {mutation.data?.results && mutation.data.results.length > 0 && (
+          {results.length > 0 && (
             <>
               <h2 className="text-[2rem] md:text-[2.75rem]">Programme</h2>
-              <div className="mt-2">
-                {mutation.data.results.map((movie) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    signedIn={!!user}
-                    saved={savedIds.has(movie.id)}
-                    onSave={() => saveToggle.mutate(movie)}
-                    myRating={myRatings.get(movie.id)?.rating ?? null}
-                    onRate={(rating) => rate.mutate({ movie, rating })}
-                  />
-                ))}
-              </div>
+              <m.div
+                className="mt-2"
+                animate={{ opacity: mutation.isPending ? 0.55 : 1 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+              >
+                <ProgrammeList
+                  results={results}
+                  signedIn={!!user}
+                  savedIds={savedIds}
+                  ratings={myRatings}
+                  reveal={showReveal}
+                  onSave={(movie) => saveToggle.mutate(movie)}
+                  onRate={(movie, rating) => rate.mutate({ movie, rating })}
+                />
+              </m.div>
             </>
           )}
 
