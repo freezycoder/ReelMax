@@ -51,7 +51,7 @@ Postgres (existing Supabase project)
 
 Ranking lives in `src/lib/ranking.ts` and is covered by unit tests. Movie lookup needs `TMDB_API_KEY` and `OMDB_API_KEY` on the server.
 
-The production build targets Node (`nitro({ preset: "node-server" })`). That output is a standalone `.output/` directory you can run with `node .output/server/index.mjs` on any Node host, container, or PaaS. The previous Lovable build defaulted to Cloudflare Workers, which is the wrong default once the app is no longer published through Lovable.
+The production build targets Node (`nitro({ preset: "node-server" })`) unless `VERCEL` or `NITRO_PRESET` is set. The Node output is a standalone `.output/` directory you can run with `node .output/server/index.mjs` on any Node host, container, or PaaS. `vercel.json` marks the app as TanStack Start so a Vercel host does not look for a static `dist` folder. The previous Lovable build defaulted to Cloudflare Workers, which is the wrong default once the app is no longer published through Lovable.
 
 ## Run locally
 
