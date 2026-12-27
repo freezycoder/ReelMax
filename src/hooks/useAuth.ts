@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { supabaseConfigured } from "@/lib/public-config";
 import { isUiPreview, PREVIEW_USER } from "@/lib/ui-preview";
 
 export function useAuth() {
@@ -8,6 +9,10 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!supabaseConfigured()) {
+      setLoading(false);
+      return;
+    }
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       setLoading(false);

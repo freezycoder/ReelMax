@@ -16,6 +16,7 @@ import appCss from "../styles.css?url";
 import { MotionRoot } from "@/components/MotionRoot";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { publicSupabaseBootstrap, supabaseConfigured } from "@/lib/public-config";
 import { THEME_BOOTSTRAP } from "@/lib/theme";
 
 function NotFoundComponent() {
@@ -112,6 +113,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script dangerouslySetInnerHTML={{ __html: publicSupabaseBootstrap() }} />
       </head>
       <body>
         {children}
@@ -126,6 +128,7 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    if (!supabaseConfigured()) return;
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();

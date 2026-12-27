@@ -201,5 +201,6 @@ export const FIXTURE_TASTE_DECK: TasteCard[] = [
 ];
 
 export function fixturesEnabled(): boolean {
-  return process.env["NODE_ENV"] !== "production" || process.env["REELMAX_FIXTURES"] === "1";
+  // Sample listings stay available until a TMDB key is present, including production.
+  return !process.env["TMDB_API_KEY"] || process.env["REELMAX_FIXTURES"] === "1";
 }
