@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { GENRES } from "./moods";
+import { allowCatalogueRequest } from "./rate-limit";
 import { fromTvGenres } from "./recommend.server";
 import { FIXTURE_TASTE_DECK, fixturesEnabled } from "./ui-fixtures";
 
@@ -35,6 +36,9 @@ export const fetchTasteDeck = createServerFn({ method: "POST" })
     likedGenres: Array.isArray(i?.likedGenres) ? i.likedGenres.slice(0, 4).map(Number) : [],
   }))
   .handler(async ({ data }): Promise<{ cards: TasteCard[]; error?: string }> => {
+    if (!allowCatalogueRequest("taste", 30, 120)) {
+      return { cards: [], error: "Too many requests. Try again in a moment." };
+    }
     const key = process.env["TMDB_API_KEY"];
     if (!key && fixturesEnabled()) return { cards: FIXTURE_TASTE_DECK };
     if (!key) return { cards: [], error: "Movie data isn't configured yet." };

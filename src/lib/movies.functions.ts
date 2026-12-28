@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Recommendation } from "./moods";
+import { allowCatalogueRequest } from "./rate-limit";
 import { recommendCore } from "./recommend.server";
 import { FIXTURE_RECOMMENDATIONS, fixturesEnabled } from "./ui-fixtures";
 
@@ -47,6 +48,9 @@ export const recommendMovies = createServerFn({ method: "POST" })
     kind: input?.kind === "tv" || input?.kind === "both" ? input.kind : ("movie" as const),
   }))
   .handler(async ({ data }): Promise<{ results: Recommendation[]; error?: string }> => {
+    if (!allowCatalogueRequest("recommend", 20, 120)) {
+      return { results: [], error: "Too many requests. Try again in a moment." };
+    }
     if (!process.env["TMDB_API_KEY"] && fixturesEnabled()) {
       return { results: FIXTURE_RECOMMENDATIONS.slice(0, 9) };
     }

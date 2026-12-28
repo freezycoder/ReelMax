@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { allowCatalogueRequest } from "@/lib/rate-limit";
 
 type Entry = { title: string; year: string | null; rating: number | null };
 
@@ -35,7 +36,7 @@ type TmdbSearchResponse = {
 export const matchLetterboxdFilms = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { entries: Entry[] }) => ({
-    entries: (Array.isArray(input?.entries) ? input.entries : []).slice(0, 60).map((e) => ({
+    entries: (Array.isArray(input?.entries) ? input.entries : []).slice(0, 40).map((e) => ({
       title: String(e?.title ?? "").slice(0, 200),
       year: e?.year ? String(e.year).slice(0, 4) : null,
       rating:
@@ -45,6 +46,9 @@ export const matchLetterboxdFilms = createServerFn({ method: "POST" })
     })),
   }))
   .handler(async ({ data }): Promise<MatchResult> => {
+    if (!allowCatalogueRequest("letterboxd", 30, 60)) {
+      return { matched: [], unmatched: [], error: "Too many requests. Try again in a moment." };
+    }
     const key = process.env["TMDB_API_KEY"];
     if (!key) return { matched: [], unmatched: [], error: "Movie data isn't configured yet." };
 
