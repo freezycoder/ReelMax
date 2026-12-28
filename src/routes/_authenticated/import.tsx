@@ -45,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/import")({
 });
 
 const BATCH = 40;
+const MAX_IMPORT = 1000;
 
 function ImportPage() {
   const { user } = useAuth();
@@ -91,11 +92,16 @@ function ImportPage() {
     }
     setParseError(null);
     setFileName(file.name);
-    setEntries(parsed);
+    const limited = parsed.slice(0, MAX_IMPORT);
+    setEntries(limited);
     setColumns(map);
     setUnmatched([]);
     setProgress(0);
-    toast.success(`${parsed.length} films read from ${file.name}`);
+    toast.success(
+      parsed.length > MAX_IMPORT
+        ? `${MAX_IMPORT} of ${parsed.length} films read from ${file.name}`
+        : `${parsed.length} films read from ${file.name}`,
+    );
   };
 
   const runImport = useMutation({
