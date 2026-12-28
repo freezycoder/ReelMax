@@ -103,11 +103,11 @@ The Lovable Google button called `@lovable.dev/cloud-auth-js`, which starts OAut
 
 ReelMax now uses `supabase.auth.signInWithOAuth({ provider: "google" })`. Email/password is unchanged.
 
-To make Google work on a new host, Alvaro needs dashboard access to the existing Supabase project (`uzuhbxjhxkvvyhebgxzq`) and a Google OAuth client:
+To make Google work on a new host, Alvaro needs dashboard access to the Supabase project (`hbmxmxebblnlayfwgmkd`) and a Google OAuth client:
 
 1. In Google Cloud, create (or reuse) a Web OAuth client.
 2. Authorized JavaScript origins: the app origin, for example `http://localhost:3000` and the production URL.
-3. Authorized redirect URI: `https://uzuhbxjhxkvvyhebgxzq.supabase.co/auth/v1/callback`
+3. Authorized redirect URI: `https://hbmxmxebblnlayfwgmkd.supabase.co/auth/v1/callback`
 4. In Supabase → Authentication → Providers → Google, enable the provider and paste the client id and secret. If the project still uses Lovable-managed Google credentials, those credentials will not follow the app off Lovable.
 5. In Supabase → Authentication → URL configuration, set Site URL to the production origin and add redirect URLs:
    - `http://localhost:3000/**` (and the Vite port you actually use)
