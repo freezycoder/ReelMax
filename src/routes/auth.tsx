@@ -73,12 +73,17 @@ function AuthPage() {
       toast.error("Sign-in isn't configured yet.");
       return;
     }
+    setBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      options: {
+        redirectTo: window.location.origin,
+        queryParams: { prompt: "select_account" },
+      },
     });
     if (error) {
-      toast.error("Google sign-in failed. Please try again.");
+      setBusy(false);
+      toast.error(error.message || "Google sign-in failed. Please try again.");
     }
   };
 
@@ -91,8 +96,8 @@ function AuthPage() {
 
       <h1 className="text-4xl">{mode === "signin" ? "Sign in" : "Create an account"}</h1>
 
-      <Button variant="outline" className="mt-8 w-full" onClick={google}>
-        Continue with Google
+      <Button variant="outline" className="mt-8 w-full" onClick={google} disabled={busy}>
+        {busy ? "Please wait…" : "Continue with Google"}
       </Button>
 
       <div className="my-6 flex items-center gap-3 text-base text-foreground">

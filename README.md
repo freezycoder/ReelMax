@@ -93,7 +93,7 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `TMDB_API_KEY`                  | Server movie search, recommendations, Letterboxd matching |
 | `OMDB_API_KEY`                  | Server IMDb and Rotten Tomatoes scores                    |
 
-`VITE_*` values must be present **when you build**, because Vite bakes them into the client bundle. A host that can only set runtime secrets can provide `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` instead; the server injects those public values for the browser.
+`VITE_*` values must be present **when you build**, because Vite bakes them into the client bundle. A host that can only set runtime secrets can provide `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` instead; the server injects those public values for the browser. A value that is not an `http` or `https` URL, or not a publishable key, is ignored and the app uses the public project defaults.
 
 The six migrations in `supabase/migrations` describe the existing schema. Do not apply them to the live database unless you intend to change it.
 
@@ -109,9 +109,9 @@ To make Google work on a new host, Alvaro needs dashboard access to the Supabase
 2. Authorized JavaScript origins: the app origin, for example `http://localhost:3000` and the production URL.
 3. Authorized redirect URI: `https://hbmxmxebblnlayfwgmkd.supabase.co/auth/v1/callback`
 4. In Supabase → Authentication → Providers → Google, enable the provider and paste the client id and secret. If the project still uses Lovable-managed Google credentials, those credentials will not follow the app off Lovable.
-5. In Supabase → Authentication → URL configuration, set Site URL to the production origin and add redirect URLs:
+5. In Supabase → Authentication → URL configuration, set Site URL to `https://reelmax.apps.grok.bot` and add redirect URLs:
    - `http://localhost:3000/**` (and the Vite port you actually use)
-   - `https://<your-production-host>/**`
+   - `https://reelmax.apps.grok.bot/**`
 
 Until those dashboard steps are done, the Google button stays in the UI and email/password continues to work.
 
