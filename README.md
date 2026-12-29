@@ -109,9 +109,9 @@ To make Google work on a new host, Alvaro needs dashboard access to the Supabase
 2. Authorized JavaScript origins: the app origin, for example `http://localhost:3000` and the production URL.
 3. Authorized redirect URI: `https://hbmxmxebblnlayfwgmkd.supabase.co/auth/v1/callback`
 4. In Supabase → Authentication → Providers → Google, enable the provider and paste the client id and secret. If the project still uses Lovable-managed Google credentials, those credentials will not follow the app off Lovable.
-5. In Supabase → Authentication → URL configuration, set Site URL to the production origin and add redirect URLs:
+5. In Supabase → Authentication → URL configuration, set Site URL to `https://reelmax.apps.grok.bot` and add redirect URLs:
    - `http://localhost:3000/**` (and the Vite port you actually use)
-   - `https://<your-production-host>/**`
+   - `https://reelmax.apps.grok.bot/**`
 
 Until those dashboard steps are done, the Google button stays in the UI and email/password continues to work.
 
