@@ -93,7 +93,7 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `TMDB_API_KEY`                  | Server movie search, recommendations, Letterboxd matching |
 | `OMDB_API_KEY`                  | Server IMDb and Rotten Tomatoes scores                    |
 
-`VITE_*` values must be present **when you build**, because Vite bakes them into the client bundle. A host that can only set runtime secrets can provide `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` instead; the server injects those public values for the browser.
+`VITE_*` values must be present **when you build**, because Vite bakes them into the client bundle. A host that can only set runtime secrets can provide `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` instead; the server injects those public values for the browser. The URL must be an `https://<ref>.supabase.co` origin; a pasted `/rest/v1/` or `/auth/v1` path is stripped. Any other URL, or a key that is not a publishable key or JWT, is ignored and the app uses the public project defaults.
 
 The six migrations in `supabase/migrations` describe the existing schema. Do not apply them to the live database unless you intend to change it.
 
