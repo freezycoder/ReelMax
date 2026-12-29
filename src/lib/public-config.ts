@@ -13,6 +13,9 @@ declare global {
 const DEFAULT_SUPABASE_URL = "https://hbmxmxebblnlayfwgmkd.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_N7S-dIuJ18ivzntCvVveqQ__vyAkpJP";
 
+const SUPABASE_HOST = /^[a-z0-9]+\.supabase\.co$/;
+const JWT = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 function readEnv(name: string): string {
   if (typeof process === "undefined") return "";
   return process.env[name] ?? "";
@@ -26,15 +29,18 @@ function readViteEnv(name: "VITE_SUPABASE_URL" | "VITE_SUPABASE_PUBLISHABLE_KEY"
   }
 }
 
-/** Accept only an absolute http(s) URL. A host secret of "/" must not replace the public default. */
+/**
+ * Keep only an https://<ref>.supabase.co origin.
+ * A pasted REST or Auth path, or a value such as "/", is rejected so the public default can be used.
+ */
 export function usableSupabaseUrl(value: string | undefined | null): string {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) return "";
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
-    if (!parsed.hostname) return "";
-    return trimmed.replace(/\/$/, "");
+    if (parsed.protocol !== "https:") return "";
+    if (!SUPABASE_HOST.test(parsed.hostname)) return "";
+    return `https://${parsed.hostname}`;
   } catch {
     return "";
   }
@@ -42,7 +48,7 @@ export function usableSupabaseUrl(value: string | undefined | null): string {
 
 export function usablePublishableKey(value: string | undefined | null): string {
   const trimmed = value?.trim() ?? "";
-  if (trimmed.startsWith("sb_publishable_") || trimmed.startsWith("eyJ")) return trimmed;
+  if (trimmed.startsWith("sb_publishable_") || JWT.test(trimmed)) return trimmed;
   return "";
 }
 
