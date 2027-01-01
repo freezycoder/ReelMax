@@ -26,6 +26,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Local verification proof (see .cursor/skills/verify-reelmax/)
+verify-artifacts/
+
 # Playwright
 playwright-report
 test-results
