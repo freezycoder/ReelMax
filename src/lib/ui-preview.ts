@@ -5,7 +5,7 @@ export function isUiPreview(): boolean {
   if (typeof window === "undefined") return false;
   if (new URLSearchParams(window.location.search).get("preview") !== "1") return false;
   if (import.meta.env.DEV) return true;
-  return import.meta.env.VITE_ALLOW_UI_PREVIEW === "1";
+  return import.meta.env["VITE_ALLOW_UI_PREVIEW"] === "1";
 }
 
 export const PREVIEW_USER = {
