@@ -1,10 +1,11 @@
 import type { User } from "@supabase/supabase-js";
 
-/** Dev-only screenshot/preview switch. Never active in production builds. */
+/** Screenshot/preview switch. Off in real production; verification builds set VITE_ALLOW_UI_PREVIEW=1. */
 export function isUiPreview(): boolean {
-  if (!import.meta.env.DEV) return false;
   if (typeof window === "undefined") return false;
-  return new URLSearchParams(window.location.search).get("preview") === "1";
+  if (new URLSearchParams(window.location.search).get("preview") !== "1") return false;
+  if (import.meta.env.DEV) return true;
+  return import.meta.env["VITE_ALLOW_UI_PREVIEW"] === "1";
 }
 
 export const PREVIEW_USER = {
